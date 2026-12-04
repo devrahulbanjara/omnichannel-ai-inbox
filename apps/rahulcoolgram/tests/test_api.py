@@ -108,6 +108,10 @@ def test_store_reply_needs_the_right_key(client):
     assert client.post("/api/store/messages", json=body).status_code == 401
     wrong = {"X-RahulCoolGram-Key": "nope"}
     assert client.post("/api/store/messages", json=body, headers=wrong).status_code == 401
+    empty = {"X-RahulCoolGram-Key": ""}
+    assert client.post("/api/store/messages", json=body, headers=empty).status_code == 401
+    non_ascii = {"X-RahulCoolGram-Key": "dev-secret-\u00e9".encode("latin-1")}
+    assert client.post("/api/store/messages", json=body, headers=non_ascii).status_code == 401
 
 
 def test_unknown_customer_is_404(client):
