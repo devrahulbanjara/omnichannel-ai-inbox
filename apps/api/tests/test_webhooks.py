@@ -43,6 +43,25 @@ def test_wrong_key_is_rejected_before_the_body_is_checked(client):
     assert response.status_code == 401
 
 
+def test_empty_key_is_rejected_with_401(client):
+    response = client.post(
+        "/webhooks/rahulcoolgram", json=webhook_body(), headers={"X-RahulCoolGram-Key": ""}
+    )
+
+    assert response.status_code == 401
+
+
+def test_key_with_non_ascii_characters_is_rejected_with_401(client):
+    response = client.post(
+        "/webhooks/rahulcoolgram",
+        json=webhook_body(),
+        headers={"X-RahulCoolGram-Key": "dev-secret-\u00e9".encode("latin-1")},
+    )
+
+    assert response.status_code == 401
+    assert response.json()["error"]["code"] == "unauthorized"
+
+
 def test_first_message_from_a_new_customer_starts_a_conversation(client):
     response = client.post(
         "/webhooks/rahulcoolgram", json=webhook_body(text="Namaste"), headers=KEY

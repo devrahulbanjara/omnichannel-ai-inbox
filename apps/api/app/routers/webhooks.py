@@ -20,8 +20,11 @@ router = APIRouter(prefix="/webhooks", tags=["webhooks"], responses=ERROR_RESPON
 def check_rahulcoolgram_key(
     x_rahulcoolgram_key: Annotated[str, Header()] = "",
 ) -> None:
-    # compare_digest takes the same time for any wrong key, so timing reveals nothing.
-    if not hmac.compare_digest(x_rahulcoolgram_key, settings.rahulcoolgram_api_key):
+    # compare_digest takes the same time for any wrong key, so timing reveals nothing. It gets
+    # bytes: with str it raises TypeError for a header with non-ASCII characters.
+    sent_key = x_rahulcoolgram_key.encode()
+    expected_key = settings.rahulcoolgram_api_key.encode()
+    if not sent_key or not hmac.compare_digest(sent_key, expected_key):
         raise UnauthorizedError("Invalid or missing X-RahulCoolGram-Key")
 
 

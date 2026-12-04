@@ -4,6 +4,7 @@ Customers chat with one store (Himal Luggage Co.). Every customer message is for
 omnichannel API; the API replies by calling POST /api/store/messages.
 """
 
+import hmac
 import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -79,10 +80,13 @@ async def customer_sends(customer_id: str, body: NewCustomerMessage) -> dict:
 @app.post("/api/store/messages", status_code=201)
 def store_replies(
     body: NewStoreMessage,
-    x_rahulcoolgram_key: Annotated[str | None, Header()] = None,
+    x_rahulcoolgram_key: Annotated[str, Header()] = "",
 ) -> dict:
     """Our omnichannel API calls this to reply to a customer as the store."""
-    if x_rahulcoolgram_key != settings.rahulcoolgram_api_key:
+    # compare_digest takes the same time for any wrong key; bytes, so non-ASCII cannot raise.
+    sent_key = x_rahulcoolgram_key.encode()
+    expected_key = settings.rahulcoolgram_api_key.encode()
+    if not sent_key or not hmac.compare_digest(sent_key, expected_key):
         raise HTTPException(status_code=401, detail="Invalid or missing X-RahulCoolGram-Key")
     require_customer(body.customer_id)
     message = db.add_message(settings.database_path, body.customer_id, "store", body.text)
