@@ -22,8 +22,8 @@ from app.models.enums import HandoffReason
 
 MAX_STEPS = 5  # model calls per reply; stops a model that keeps calling tools
 STAFF_WILL_REPLY = (
-    "Thank you for your message. A staff member will reply to you here.\n"
-    "Hajur, hamro staff le yahi reply garnuhunchha."
+    "Thank you for your message. A staff member will reply to you.\n"
+    "Hajur, hamro staff le reply garnuhunchha."
 )
 
 
