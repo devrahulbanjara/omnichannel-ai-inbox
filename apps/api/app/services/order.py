@@ -226,7 +226,10 @@ class OrderService:
         """The delivery rules in words, for the agent."""
         parts = []
         for zone in await self.zones(org):
-            parts.append(f"{zone.name}: Rs {zone.fee:,}, {zone.days}.")
+            name = zone.name
+            if zone.cities:
+                name = f"{name} ({', '.join(zone.cities)})"
+            parts.append(f"{name}: Rs {zone.fee:,}, {zone.days}.")
         if org.free_delivery_from is not None:
             parts.append(f"Free for orders of Rs {org.free_delivery_from:,} or more.")
         return " ".join(parts)

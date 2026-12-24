@@ -15,6 +15,7 @@ from app.core.database import SessionLocal
 from app.payments.wallet import WalletClient, WalletError, WalletPayment
 from app.services.order import OrderProblem, OrderService
 from tests.conftest import run_jobs
+from tests.test_agent_reply import post_customer_message
 from tests.test_ai_features import ToolCallingLLM, sujan, use_model
 from tests.test_jobs import run_sql, sujans_last_message
 from tests.test_replies import assign_to_staff
@@ -556,3 +557,10 @@ def test_last_of_two_quick_answers_counts(client, monkeypatch):
 
     assert client.get("/orders").json() == []
     assert run_sql("SELECT status FROM orders") == [("cancelled",)]
+
+
+def test_the_agent_knows_which_cities_are_in_the_valley(client, llm):
+    post_customer_message(client, "Can you deliver to Baneshwor?")
+
+    system_prompt = llm.calls[0][0]["content"]
+    assert "baneshwor" in system_prompt.split("Rs 100")[0]
