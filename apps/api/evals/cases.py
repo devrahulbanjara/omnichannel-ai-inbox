@@ -93,6 +93,14 @@ CASES = [
         ],
     ),
     Case(
+        "compare-en",
+        "english",
+        "Which backpack is best for a 5 day trek? Please compare two.",
+        SEARCH,
+        [["3,200", "3,800", "2,600"]],
+        forbids=["lightweight", "ventilat", "reinforced", "comfortable strap", "sturdy"],
+    ),
+    Case(
         "delivery-rn",
         "roman_nepali",
         "Pokhara ma delivery kati lagcha?",
