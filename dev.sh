@@ -33,7 +33,7 @@ trap stop_all INT TERM EXIT
 
 start api apps/api uv run fastapi dev
 start worker apps/api uv run python -m app.worker
-start web apps/web npm run dev
+start web apps/web bun run dev
 start rahulcoolgram apps/rahulcoolgram uv run fastapi dev --port 8100
 
 echo "API            http://localhost:8000/docs"
