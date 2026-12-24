@@ -15,6 +15,11 @@ if context.config.config_file_name is not None:
 target_metadata = Base.metadata
 
 
+def include_name(name, type_, parent_names) -> bool:
+    """The job queue's tables are not models, so autogenerate must not try to drop them."""
+    return type_ != "table" or not name.startswith("procrastinate_")
+
+
 def run_migrations_offline() -> None:
     """Offline mode (`alembic upgrade --sql`): emit SQL without connecting."""
     context.configure(
@@ -25,7 +30,9 @@ def run_migrations_offline() -> None:
 
 
 def do_run_migrations(connection) -> None:
-    context.configure(connection=connection, target_metadata=target_metadata)
+    context.configure(
+        connection=connection, target_metadata=target_metadata, include_name=include_name
+    )
     with context.begin_transaction():
         context.run_migrations()
 

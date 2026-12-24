@@ -20,6 +20,31 @@ class DemoStore:
     products: list[DemoProduct]
 
 
+VALLEY = ["kathmandu", "lalitpur", "patan", "bhaktapur", "kirtipur", "madhyapur thimi", "baneshwor"]
+DELIVERY_ZONES = [  # name, cities, fee, days
+    ("Inside Kathmandu Valley", VALLEY, 100, "1 to 2 days"),
+    ("Outside the valley", [], 200, "3 to 5 days"),
+]
+
+# What the first store tells its AI agent, by topic.
+STORE_INFO = [
+    ("Payment", "Cash on delivery, CoolPay wallet link, or CoolPay transfer."),
+    (
+        "Returns",
+        "Exchange within 7 days if the item is unused and has its tag. The customer pays the "
+        "delivery for an exchange. Refunds are only for damaged or wrong items, and staff decide.",
+    ),
+    ("Warranty", "Suitcases have a 1 year warranty on wheels, handles and zips."),
+    ("Shop", "Showroom in Kumaripati, Lalitpur. Open Sunday to Friday, 10 am to 7 pm."),
+    ("Discounts", "Prices are fixed. There are no discounts in chat."),
+]
+
+QUICK_REPLIES = [
+    ("Greeting", "Namaste! How can we help you today?"),
+    ("Delivery", "Delivery is Rs 100 inside the valley and Rs 200 outside."),
+    ("Checking", "Please give us a moment. We are checking this for you."),
+]
+
 SHIRT_SIZES = ["S", "M", "L", "XL"]
 WAIST_SIZES = ["30", "32", "34", "36"]
 MEN_SHOE_SIZES = ["EU 40", "EU 41", "EU 42", "EU 43", "EU 44"]

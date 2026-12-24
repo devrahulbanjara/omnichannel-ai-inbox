@@ -11,7 +11,7 @@ class Channel(Base):
     """A store's account on one messaging app. Webhooks find their organization through it."""
 
     __tablename__ = "channels"
-    __table_args__ = (CheckConstraint("type IN ('rahulcoolgram')", name="type_valid"),)
+    __table_args__ = (CheckConstraint("type IN ('rahulcoolgram', 'rahulchat')", name="type_valid"),)
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid7)
     org_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("organizations.id"), index=True)

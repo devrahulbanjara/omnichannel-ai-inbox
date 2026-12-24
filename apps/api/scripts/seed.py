@@ -17,20 +17,25 @@ from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import SessionLocal
+from app.core.passwords import hash_password
 from app.models import (
     Base,
     Channel,
     Conversation,
     Customer,
     CustomerIdentity,
+    DeliveryZone,
     Message,
     Organization,
     Product,
     ProductVariant,
+    QuickReply,
+    StoreInfo,
+    User,
 )
 from app.models.base import utc_now
-from app.models.enums import ChannelType, DeliveryStatus, Direction, SenderType
-from scripts.demo_catalog import DEMO_STORES, DemoStore
+from app.models.enums import ChannelType, DeliveryStatus, Direction, SenderType, UserRole
+from scripts.demo_catalog import DELIVERY_ZONES, DEMO_STORES, QUICK_REPLIES, STORE_INFO, DemoStore
 
 # (RahulCoolGram id, name, username, [(minutes ago, sender, text)])
 DEMO_CHATS = [
@@ -65,6 +70,13 @@ SENDERS = {
     "customer": (Direction.IN, SenderType.CUSTOMER),
     "staff": (Direction.OUT, SenderType.STAFF),
 }
+DEMO_PASSWORD = "demo-password"
+PASSWORD_HASH = hash_password(DEMO_PASSWORD)
+DEMO_USERS = [
+    ("Rahul", "owner@himal.test", UserRole.OWNER),
+    ("Asmita", "asmita@himal.test", UserRole.AGENT),
+]
+SECOND_STORE_USERS = [("Other owner", "owner@other.test", UserRole.OWNER)]
 STOCK_LEVELS = [0, 2, 5, 8, 12, 20, 35]  # 0 means out of stock
 
 
@@ -111,15 +123,38 @@ async def seed_demo_data(session: AsyncSession) -> None:
                 )
             )
             conversation.last_message_at = at
+            if sender == "customer":
+                conversation.last_customer_message_at = at
             conversation.last_message_text = body
 
     add_products(session, org, DEMO_STORES[0])
+    add_users(session, org, DEMO_USERS)
+    session.add(Channel(org_id=org.id, type=ChannelType.RAHULCHAT, name="RahulChat"))
+    org.free_delivery_from = 10000
+    org.wallet_id = "himal.luggage"
+    for name, cities, fee, days in DELIVERY_ZONES:
+        session.add(DeliveryZone(org_id=org.id, name=name, cities=cities, fee=fee, days=days))
+    for topic, info in STORE_INFO:
+        session.add(StoreInfo(org_id=org.id, topic=topic, text=info))
+    for title, reply in QUICK_REPLIES:
+        session.add(QuickReply(org_id=org.id, title=title, text=reply))
     for demo_store in DEMO_STORES[1:]:
         # Added after the first store, so the first store stays the oldest organization.
         other_org = Organization(name=demo_store.name)
         session.add(other_org)
         await session.flush()
         add_products(session, other_org, demo_store)
+        if demo_store is DEMO_STORES[1]:
+            add_users(session, other_org, SECOND_STORE_USERS)
+
+
+def add_users(
+    session: AsyncSession, org: Organization, users: list[tuple[str, str, UserRole]]
+) -> None:
+    for name, email, role in users:
+        session.add(
+            User(org_id=org.id, name=name, email=email, role=role, password_hash=PASSWORD_HASH)
+        )
 
 
 def add_products(session: AsyncSession, org: Organization, demo_store: DemoStore) -> None:
