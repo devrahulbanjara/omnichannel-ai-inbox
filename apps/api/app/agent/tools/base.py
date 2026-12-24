@@ -1,3 +1,4 @@
+import uuid
 from dataclasses import dataclass
 
 from openai.types.chat import ChatCompletionToolParam
@@ -5,6 +6,7 @@ from pydantic import BaseModel, ValidationError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Organization
+from app.models.enums import HandoffReason
 
 
 @dataclass
@@ -13,6 +15,17 @@ class ToolContext:
 
     session: AsyncSession
     org: Organization
+    conversation_id: uuid.UUID | None = None  # None in the terminal chat
+    customer_id: uuid.UUID | None = None
+    question_id: uuid.UUID | None = None  # the message being answered
+    store_info: str = ""  # also in the prompt; guardrails trust its prices and links
+    customer_words: str = ""  # everything the customer wrote in the messages shown to the model
+    order_in_progress: bool = False  # the agent is collecting order details
+    is_draft: bool = False  # a suggestion for staff: tools that change data are not offered
+    # Set by a tool; each ends the turn.
+    handoff_reason: HandoffReason | None = None
+    final_text: str | None = None  # code wrote the reply; it is sent as it is
+    order_id: uuid.UUID | None = None  # the offer in final_text
 
 
 class Tool:
@@ -25,6 +38,7 @@ class Tool:
     name: str
     description: str  # the model reads this to decide when to use the tool
     args_model: type[BaseModel]
+    changes_data = False
 
     def definition(self) -> ChatCompletionToolParam:
         """The tool as the model sees it."""
@@ -42,9 +56,11 @@ class Tool:
         its call instead of the turn crashing."""
 
         try:
-            return await self.run(arguments, context)
+            output = await self.run(arguments, context)
         except ValidationError as exc:
             return self.explain_invalid_arguments(exc)
+        await context.session.commit()  # no open transaction while the model thinks
+        return output
 
     async def run(self, arguments: str, context: ToolContext) -> str:
         """The tool's work. Starts with `args = MyArgs.model_validate_json(arguments)`.

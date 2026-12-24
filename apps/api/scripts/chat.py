@@ -5,19 +5,17 @@ import contextlib
 
 from openai.types.chat import ChatCompletionMessageParam
 
-from app.agent.loop import Agent
+from app.agent.factory import get_agent
 from app.agent.prompts.system import load_system_prompt
 from app.agent.tools.base import ToolContext
-from app.agent.tools.search_products import SearchProductsTool
 from app.core.database import SessionLocal
-from app.llm.client import LLMClient, LLMError, tracing
+from app.llm.base import LLMError
+from app.llm.tracing import tracing
 from app.services.organization import OrganizationService
 
 
 async def main() -> None:
-    client = LLMClient()
-    tools = [SearchProductsTool()]
-    agent = Agent(client, tools)
+    agent = get_agent()
 
     async with SessionLocal() as session:
         organization_service = OrganizationService(session)
@@ -36,12 +34,12 @@ async def main() -> None:
         try:
             async with SessionLocal() as session:  # a fresh session per turn sees current stock
                 context = ToolContext(session=session, org=org)
-                answer = await agent.reply(messages, context, system_prompt)
+                reply = await agent.reply(messages, context, system_prompt)
         except LLMError as exc:
             print(f"error: {exc}")
             del messages[messages_before:]  # forget the failed turn
             continue
-        print(f"ai> {answer}")
+        print(f"ai> {reply.text}")
 
 
 if __name__ == "__main__":

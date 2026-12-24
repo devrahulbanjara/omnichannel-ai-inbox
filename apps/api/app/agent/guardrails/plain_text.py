@@ -1,5 +1,15 @@
 import re
 
+from app.agent.guardrails.base import Guardrail, GuardrailContext, GuardrailResult
+
+
+class PlainTextGuardrail(Guardrail):
+    """Removes markdown. Chat apps show its symbols as they are, and the model does not always
+    follow the prompt's rule to write plain text."""
+
+    async def check(self, text: str, context: GuardrailContext) -> GuardrailResult:
+        return GuardrailResult(strip_markdown(text))
+
 
 def strip_markdown(text: str) -> str:
     """Remove markdown formatting, keeping the words, line breaks and list markers."""

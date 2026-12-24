@@ -1,6 +1,6 @@
 import asyncio
 
-from app.agent.prompts.conversation import conversation_prompt
+from app.agent.prompts.conversation import ConversationContext, conversation_prompt
 from app.agent.prompts.fallback import SALES_ASSISTANT
 from app.agent.prompts.system import fallback_prompt, load_system_prompt
 from app.models import Message, Organization
@@ -14,7 +14,7 @@ def make_message(sender_type: SenderType, text: str) -> Message:
 def test_prompt_starts_with_system_prompt_naming_the_store():
     org = Organization(name="Kathmandu Bags")
 
-    prompt = conversation_prompt(fallback_prompt(), org, [])
+    prompt = conversation_prompt(fallback_prompt(), ConversationContext(org, [])).messages
 
     assert prompt[0]["role"] == "system"
     assert "Kathmandu Bags" in str(prompt[0].get("content"))
@@ -29,7 +29,7 @@ def test_customer_is_user_and_store_side_is_assistant():
         make_message(SenderType.CUSTOMER, "Price?"),
     ]
 
-    prompt = conversation_prompt(fallback_prompt(), org, messages)
+    prompt = conversation_prompt(fallback_prompt(), ConversationContext(org, messages)).messages
 
     turns = []
     for turn in prompt[1:]:
@@ -45,7 +45,7 @@ def test_customer_is_user_and_store_side_is_assistant():
 def test_store_name_replaces_the_template_variable():
     org = Organization(name="Kathmandu Bags")
 
-    prompt = conversation_prompt(fallback_prompt(), org, [])
+    prompt = conversation_prompt(fallback_prompt(), ConversationContext(org, [])).messages
 
     assert "{{store_name}}" in SALES_ASSISTANT
     assert "{{" not in str(prompt[0].get("content"))

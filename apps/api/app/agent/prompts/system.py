@@ -6,7 +6,7 @@ from loguru import logger
 
 from app.agent.prompts.fallback import SALES_ASSISTANT
 from app.core.config import settings
-from app.llm.client import tracing
+from app.llm.tracing import tracing
 
 PROMPT_NAME = "sales-assistant"
 PROMPT_LABEL = "production"  # the version Langfuse serves to the app

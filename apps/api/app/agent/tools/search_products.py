@@ -42,7 +42,11 @@ class SearchProductsTool(Tool):
         if not matches:
             return "No products matched. Try fewer or more general words."
 
-        return self.format_matches(matches)
+        found = self.format_matches(matches)
+        if args.max_price is not None:
+            # Lets the reply repeat the customer's budget: the price guardrail trusts tool results.
+            found = f"Products up to Rs {args.max_price:,}:\n{found}"
+        return found
 
     @staticmethod
     def format_matches(matches: list[tuple[Product, ProductVariant]]) -> str:

@@ -9,7 +9,7 @@ from loguru import logger
 
 from app.agent.prompts.fallback import SALES_ASSISTANT
 from app.agent.prompts.system import PROMPT_LABEL, PROMPT_NAME
-from app.llm.client import tracing
+from app.llm.tracing import tracing
 
 
 def push_system_prompt(commit_message: str) -> None:

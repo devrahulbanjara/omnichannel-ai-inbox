@@ -1,6 +1,6 @@
-"""Steps applied to the agent's answer before it reaches the customer."""
+"""Markdown removal on the agent's replies."""
 
-from app.agent.postprocessing.markdown import strip_markdown
+from app.agent.guardrails.plain_text import strip_markdown
 
 
 def test_strip_markdown_keeps_words_lines_and_numbered_lists():
