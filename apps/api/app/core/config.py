@@ -20,7 +20,7 @@ class Settings(BaseSettings):
     # Signs the webhooks it sends us.
     rahulcoolgram_webhook_secret: str = Field(default="dev-webhook-secret", min_length=1)
 
-    wallet_url: str = "http://localhost:8100"  # CoolPay runs inside the RahulCoolGram app
+    wallet_url: str = "http://localhost:8100"  # FoneDey runs inside the RahulCoolGram app
     wallet_api_key: str = Field(default="dev-wallet-key", min_length=1)
     wallet_webhook_secret: str = Field(default="dev-wallet-secret", min_length=1)
 

@@ -61,7 +61,7 @@ To the inbox backend, RahulCoolGram is just one channel, so a real channel like 
 |---|---|
 | `apps/api` | Backend: FastAPI, Python 3.14, Postgres. Also the worker (`app/worker.py`) and the evals |
 | `apps/web` | Staff dashboard: Next.js |
-| `apps/rahulcoolgram` | The simulated apps: RahulCoolGram, RahulChat and the CoolPay wallet ([README](apps/rahulcoolgram/README.md)) |
+| `apps/rahulcoolgram` | The simulated apps: RahulCoolGram, RahulChat and the FoneDey wallet ([README](apps/rahulcoolgram/README.md)) |
 | `docs/` | [How each component works](docs/README.md), blueprint, roadmap, learning map, decision records |
 
 `apps/api/app` in one look:

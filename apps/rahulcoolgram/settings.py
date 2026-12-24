@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     webhook_poll_seconds: float = 0.3
     # The store must send this in the X-RahulCoolGram-Key header.
     rahulcoolgram_api_key: str = Field(default="dev-secret", min_length=1)
-    # RahulChat (like WhatsApp) and CoolPay (a wallet) live in this app too.
+    # RahulChat (like WhatsApp) and FoneDey (a wallet) live in this app too.
     rahulchat_webhook_url: str = "http://localhost:8000/webhooks/rahulchat"
     wallet_webhook_url: str = "http://localhost:8000/webhooks/wallet"
     wallet_api_key: str = Field(default="dev-wallet-key", min_length=1)

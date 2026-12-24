@@ -313,10 +313,10 @@ def test_transfer_waits_for_staff_and_a_code_works_once(client, monkeypatch):
     set_stock(5)
     get_offer(client, monkeypatch, payment_method="qr")
     say(client, "yes")
-    say(client, "sent! cp-1a2b3c")
+    say(client, "sent! fd-1a2b3c")
     order = client.get("/orders").json()[0]
     assert order["payment"]["status"] == "review"
-    assert order["payment"]["transaction_code"] == "CP-1A2B3C"
+    assert order["payment"]["transaction_code"] == "FD-1A2B3C"
     expire(client)  # stock stays held during the check
     assert client.get("/orders").json()[0]["status"] == "placed"
 
@@ -328,7 +328,7 @@ def test_transfer_waits_for_staff_and_a_code_works_once(client, monkeypatch):
 
     get_offer(client, monkeypatch, payment_method="qr")
     say(client, "yes")
-    say(client, "CP-1A2B3C")
+    say(client, "FD-1A2B3C")
     assert payment_status(client) == "pending"
     assert sujan(client)["handoff_reason"] == "payment_problem"
 
@@ -337,7 +337,7 @@ def test_rejected_transfer_cancels_the_order(client, monkeypatch):
     set_stock(5)
     get_offer(client, monkeypatch, payment_method="qr")
     say(client, "yes")
-    say(client, "CP-AAAAAA")
+    say(client, "FD-AAAAAA")
     order = client.get("/orders").json()[0]
 
     client.post(f"/orders/{order['id']}/receipt", json={"approved": False})
@@ -426,7 +426,7 @@ def get_transfer_order(client, monkeypatch) -> None:
 def test_code_followed_by_another_message_is_not_lost(client, monkeypatch, llm):
     get_transfer_order(client, monkeypatch)
     use_model(monkeypatch, llm)
-    queue_message(client, "CP-1A2B3C")
+    queue_message(client, "FD-1A2B3C")
     say(client, "sent it")
 
     assert payment_status(client) == "review"
@@ -435,7 +435,7 @@ def test_code_followed_by_another_message_is_not_lost(client, monkeypatch, llm):
 def test_code_is_read_while_staff_own_the_chat(client, monkeypatch, rahulcoolgram):
     get_transfer_order(client, monkeypatch)
     assign_to_staff(client, sujan(client)["id"])
-    say(client, "CP-1A2B3C")
+    say(client, "FD-1A2B3C")
 
     assert payment_status(client) == "review"
     assert "checking your payment" in rahulcoolgram.sent[-1][1]
@@ -444,17 +444,17 @@ def test_code_is_read_while_staff_own_the_chat(client, monkeypatch, rahulcoolgra
 def test_code_after_the_time_is_over_calls_staff(client, monkeypatch):
     get_transfer_order(client, monkeypatch)
     expire(client)
-    say(client, "CP-1A2B3C")
+    say(client, "FD-1A2B3C")
 
     payment = client.get("/orders").json()[0]["payment"]
-    assert (payment["status"], payment["transaction_code"]) == ("expired", "CP-1A2B3C")
+    assert (payment["status"], payment["transaction_code"]) == ("expired", "FD-1A2B3C")
     assert sujan(client)["handoff_reason"] == "payment_problem"
 
 
 def test_code_with_two_unpaid_orders_calls_staff_and_holds_both(client, monkeypatch):
     get_transfer_order(client, monkeypatch)
     get_transfer_order(client, monkeypatch)
-    say(client, "CP-1A2B3C")
+    say(client, "FD-1A2B3C")
     expire(client)
 
     statuses = []
@@ -465,7 +465,7 @@ def test_code_with_two_unpaid_orders_calls_staff_and_holds_both(client, monkeypa
 
 
 def test_code_without_a_transfer_order_goes_to_the_ai(client, llm):
-    say(client, "What is CP-1A2B3C?")
+    say(client, "What is FD-1A2B3C?")
 
     assert len(llm.calls) == 1
 

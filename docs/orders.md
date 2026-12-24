@@ -8,7 +8,7 @@ Code: `app/services/order.py`, `checkout.py`, `payment.py`
 model collects item, name, phone, city, address, payment
   └▶ prepare_order ─▶ code: product, price, stock, delivery fee, total ─▶ offer, written by code
 customer: "yes" or button ─▶ code: lock stock, check price again, number the order
-  └▶ cash on delivery │ CoolPay link │ CoolPay transfer + code
+  └▶ cash on delivery │ FoneDey link │ FoneDey transfer + code
 ```
 
 ## What can go wrong, and what happens

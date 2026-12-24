@@ -90,7 +90,7 @@ apps/
     src/lib/queries.ts       TanStack Query hooks; the API path is the cache key · live updates
     src/lib/types.ts         screen types
     src/lib/channels.ts      channel labels, rupee format, initials
-  rahulcoolgram/             simulated apps: RahulCoolGram (Instagram), RahulChat (WhatsApp), CoolPay (wallet)
+  rahulcoolgram/             simulated apps: RahulCoolGram (Instagram), RahulChat (WhatsApp), FoneDey (wallet)
     main.py                  routes; forwards customer messages to our webhook
     db.py                    SQLite storage and demo customers
     webhooks.py              signed events, sent again until accepted · faults.py (failure switches)

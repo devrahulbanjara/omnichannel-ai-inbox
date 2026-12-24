@@ -8,7 +8,7 @@ Real Instagram, WhatsApp and wallets need reviews, business papers and money. Th
 |---|---|---|
 | RahulCoolGram | Instagram messages | http://localhost:8100 |
 | RahulChat | WhatsApp: phone numbers, 24-hour rule, buttons, templates | http://localhost:8100/rahulchat |
-| CoolPay | A wallet with a payment page and a callback | from the link in the chat |
+| FoneDey | A wallet with a payment page and a callback | from the link in the chat |
 
 **Like the real ones:** signed webhooks, webhooks sent again until accepted, read receipts, idempotency keys, a callback that is only a hint.
 

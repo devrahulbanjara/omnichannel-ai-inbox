@@ -1,4 +1,4 @@
-# RahulCoolGram, RahulChat and the CoolPay wallet in one small app.
+# RahulCoolGram, RahulChat and the FoneDey wallet in one small app.
 FROM ghcr.io/astral-sh/uv:0.13-python3.14-trixie-slim
 
 WORKDIR /app

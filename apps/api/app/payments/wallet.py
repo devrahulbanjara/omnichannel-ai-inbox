@@ -1,4 +1,4 @@
-"""CoolPay, the simulated wallet. We ask it what was paid; a callback alone proves nothing."""
+"""FoneDey, the simulated wallet. We ask it what was paid; a callback alone proves nothing."""
 
 from dataclasses import dataclass
 
@@ -45,4 +45,4 @@ class WalletClient:
                 data["id"], data["status"], data["amount"], data["reference"], data["checkout_url"]
             )
         except (httpx.HTTPError, KeyError, ValueError) as exc:
-            raise WalletError(f"CoolPay request failed: {exc}") from exc
+            raise WalletError(f"FoneDey request failed: {exc}") from exc

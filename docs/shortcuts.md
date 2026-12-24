@@ -8,7 +8,7 @@ Code: `apps/api/app/agent/shortcuts/`, `apps/api/app/services/checkout.py`
 |---|---|---|
 | "yes", "hajur", or the button under an offer | `CheckoutService` | The order is placed |
 | "no" to an offer | `CheckoutService` | The offer is cancelled |
-| A transaction code such as `CP-7K2M9X` | `CheckoutService` | The payment goes to staff for a check |
+| A transaction code such as `FD-7K2M9X` | `PaymentService` | The payment goes to staff for a check |
 | "I want to talk to a human" | `AskForStaffShortcut` | Staff take over. No model may talk the customer out of it |
 | "thanks", "dhanyabad", "धन्यवाद" | `ThanksShortcut` | A fixed friendly answer |
 

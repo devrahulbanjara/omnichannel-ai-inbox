@@ -28,7 +28,7 @@ DELIVERY_ZONES = [  # name, cities, fee, days
 
 # What the first store tells its AI agent, by topic.
 STORE_INFO = [
-    ("Payment", "Cash on delivery, CoolPay wallet link, or CoolPay transfer."),
+    ("Payment", "Cash on delivery, FoneDey wallet link, or FoneDey transfer."),
     (
         "Returns",
         "Exchange within 7 days if the item is unused and has its tag. The customer pays the "

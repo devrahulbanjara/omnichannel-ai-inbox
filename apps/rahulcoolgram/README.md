@@ -2,10 +2,10 @@
   <img src="static/brand/logo-512.webp" alt="RahulCoolGram" width="180">
 </p>
 
-# RahulCoolGram, RahulChat and CoolPay
+# RahulCoolGram, RahulChat and FoneDey
 
 Three simulated services in one small app. **RahulCoolGram** is described first; [RahulChat](#rahulchat)
-and the [CoolPay wallet](#coolpay) follow.
+and the [FoneDey wallet](#fonedey) follow.
 
 A simple Instagram-DM clone that plays the **customer side** of the omnichannel inbox.
 Customers chat with one store, **Himal Luggage Co.** Every message a customer sends is forwarded
@@ -43,9 +43,9 @@ Environment variables, or a `.env` file (see `.env.example`):
 | `RAHULCOOLGRAM_WEBHOOK_SECRET` | `dev-webhook-secret` | Signs the events we send |
 | `RAHULCOOLGRAM_API_KEY` | `dev-secret` | The store must send it in the `X-RahulCoolGram-Key` header |
 | `RAHULCHAT_WEBHOOK_URL` | `http://localhost:8000/webhooks/rahulchat` | Where RahulChat events go |
-| `WALLET_WEBHOOK_URL` | `http://localhost:8000/webhooks/wallet` | Where CoolPay callbacks go |
+| `WALLET_WEBHOOK_URL` | `http://localhost:8000/webhooks/wallet` | Where FoneDey callbacks go |
 | `WALLET_API_KEY` | `dev-wallet-key` | The store must send it in the `X-Wallet-Key` header |
-| `WALLET_WEBHOOK_SECRET` | `dev-wallet-secret` | Signs the CoolPay callbacks |
+| `WALLET_WEBHOOK_SECRET` | `dev-wallet-secret` | Signs the FoneDey callbacks |
 | `PUBLIC_URL` | `http://localhost:8100` | Start of the payment links |
 | `DATABASE_PATH` | `rahulcoolgram.db` | SQLite file |
 
@@ -128,7 +128,7 @@ with `POST /rahulchat/v1/send`, header `Authorization: Bearer <RAHULCOOLGRAM_API
 `{"to", "body", "template", "actions"}`. More than 24 hours after the customer's last message only a
 `template` is accepted. The formats are different from RahulCoolGram's on purpose.
 
-## CoolPay
+## FoneDey
 
 | Method | Path | Meaning |
 |---|---|---|
@@ -136,7 +136,7 @@ with `POST /rahulchat/v1/send`, header `Authorization: Bearer <RAHULCOOLGRAM_API
 | `GET` | `/wallet/api/payments/{id}` | The store asks for its state: `pending`, `completed` or `cancelled` |
 | `GET` | `/wallet/pay/{id}` | The page where the customer pays or cancels |
 
-After a payment, CoolPay calls the store with a signed `{"event_id", "payment_id"}`. It does not say
+After a payment, FoneDey calls the store with a signed `{"event_id", "payment_id"}`. It does not say
 whether the money arrived; the store has to ask.
 
 ## Failure switches
@@ -173,7 +173,7 @@ uv run ruff check . && uv run ruff format --check .
 | `webhooks.py` | Signs and sends events, with retries |
 | `faults.py` | The failure switches |
 | `rahulchat.py` | RahulChat: routes and rules |
-| `wallet.py` | The CoolPay wallet |
+| `wallet.py` | The FoneDey wallet |
 | `settings.py` | Settings from environment variables |
 | `static/` | Phone UI (`index.html`, `app.js`, `style.css`), logo and avatars |
 | `tests/` | API tests |

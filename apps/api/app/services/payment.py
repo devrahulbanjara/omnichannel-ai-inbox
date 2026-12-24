@@ -22,7 +22,7 @@ from app.services.order_texts import (
     payment_link_text,
 )
 
-TRANSACTION_CODE = re.compile(r"\bCP-[A-Z0-9]{6}\b", re.IGNORECASE)
+TRANSACTION_CODE = re.compile(r"\bFD-[A-Z0-9]{6}\b", re.IGNORECASE)
 
 
 class PaymentService:

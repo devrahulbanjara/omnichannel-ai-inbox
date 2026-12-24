@@ -25,7 +25,7 @@ const PAYMENT_TONE: Record<NonNullable<ApiOrder["payment"]>["status"], Tone> = {
   expired: "neutral",
   needs_refund: "danger",
 }
-const METHOD: Record<ApiOrder["payment_method"], string> = { cod: "Cash on delivery", wallet: "CoolPay", qr: "QR payment" }
+const METHOD: Record<ApiOrder["payment_method"], string> = { cod: "Cash on delivery", wallet: "FoneDey", qr: "QR payment" }
 const NEXT_STATUS: Partial<Record<Status, Status>> = { placed: "packed", packed: "shipped", shipped: "delivered" }
 
 export function OrderCard({ order }: { order: ApiOrder }) {

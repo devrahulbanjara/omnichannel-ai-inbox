@@ -23,8 +23,8 @@ class PrepareOrderArgs(BaseModel):
     city: ShortText
     address: ShortText = Field(description="Street, area or landmark")
     payment_method: PaymentMethod = Field(
-        description="cod: cash on delivery. wallet: pay now with a CoolPay link. "
-        "qr: CoolPay transfer, then the customer sends the transaction code."
+        description="cod: cash on delivery. wallet: pay now with a FoneDey link. "
+        "qr: FoneDey transfer, then the customer sends the transaction code."
     )
 
 

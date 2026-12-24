@@ -5,8 +5,8 @@ from app.models.enums import PaymentMethod, PaymentStatus
 
 PAYMENT_NAMES = {
     PaymentMethod.COD: "Cash on delivery",
-    PaymentMethod.WALLET: "CoolPay wallet",
-    PaymentMethod.QR: "CoolPay transfer",
+    PaymentMethod.WALLET: "FoneDey wallet",
+    PaymentMethod.QR: "FoneDey transfer",
 }
 
 NOT_PLACED_YET = 'Your order is not placed yet. Reply "yes" to order it as shown above.'
@@ -33,8 +33,8 @@ def placed_text(order: Order, org: Organization) -> str:
     if order.payment_method == PaymentMethod.WALLET:
         return f"{text}\nYour payment link comes in a moment."
     return (
-        f"{text}\nSend Rs {order.total:,} to CoolPay ID {org.wallet_id} within 30 minutes, then "
-        "send us the transaction code here (it looks like CP-1A2B3C)."
+        f"{text}\nSend Rs {order.total:,} to FoneDey ID {org.wallet_id} within 30 minutes, then "
+        "send us the transaction code here (it looks like FD-1A2B3C)."
     )
 
 

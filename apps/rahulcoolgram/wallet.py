@@ -1,4 +1,4 @@
-"""CoolPay: a simulated wallet. No real money.
+"""FoneDey: a simulated wallet. No real money.
 
 The store creates a payment, the customer pays on the checkout page, the store gets a signed
 webhook and then asks this API what really happened.
@@ -17,13 +17,13 @@ from settings import settings
 
 router = APIRouter(prefix="/wallet")
 
-PAGE = """<!doctype html><meta name="viewport" content="width=device-width"><title>CoolPay</title>
+PAGE = """<!doctype html><meta name="viewport" content="width=device-width"><title>FoneDey</title>
 <style>body{{font:16px system-ui;background:#f3f0fa;display:grid;place-items:center;height:100vh;
 margin:0}}main{{background:#fff;padding:32px;border-radius:16px;width:300px;text-align:center}}
 h1{{color:#5b2fc4;font-size:20px}}b{{font-size:28px}}button{{width:100%;padding:12px;margin-top:10px;
 border:0;border-radius:10px;font:inherit;cursor:pointer}}.pay{{background:#5b2fc4;color:#fff}}
 small{{color:#666}}</style>
-<main><h1>CoolPay</h1><p>Himal Luggage Co.<br>{description}</p><b>Rs {amount:,}</b>{action}
+<main><h1>FoneDey</h1><p>Himal Luggage Co.<br>{description}</p><b>Rs {amount:,}</b>{action}
 <p><small>Simulation. No real money moves.</small></p></main>"""
 BUTTONS = """<form method="post"><button class="pay" name="pay">Pay</button></form>
 <form method="post" action="{id}/cancel"><button>Cancel</button></form>"""
