@@ -38,8 +38,22 @@ function MessageScrollerViewport({
   className,
   ...props
 }: React.ComponentProps<typeof MessageScrollerPrimitive.Viewport>) {
+  const { scrollToEnd } = useMessageScroller()
+
+  // The library stops following new messages on any wheel, touch or key, even when the view is
+  // at the end and cannot move. This makes it follow again.
+  const followIfAtEnd = (viewport: HTMLElement) => {
+    const distance = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight
+    if (distance <= 8) scrollToEnd()
+  }
+
   return (
     <MessageScrollerPrimitive.Viewport
+      onWheel={(event) => {
+        if (event.deltaY >= 0) followIfAtEnd(event.currentTarget)
+      }}
+      onTouchEnd={(event) => followIfAtEnd(event.currentTarget)}
+      onKeyUp={(event) => followIfAtEnd(event.currentTarget)}
       data-slot="message-scroller-viewport"
       className={cn(
         "size-full min-h-0 min-w-0 scroll-fade-b scrollbar-thin scrollbar-gutter-stable overflow-y-auto overscroll-contain contain-content data-autoscrolling:scrollbar-thumb-transparent data-autoscrolling:scrollbar-track-transparent data-pending-scroll:invisible",
