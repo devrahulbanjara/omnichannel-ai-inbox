@@ -1,48 +1,67 @@
-import hmac
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Header
-from sqlalchemy.ext.asyncio import AsyncSession
+from fastapi import APIRouter, Depends, Header, Request
 
-from app.agent.loop import Agent, get_agent
+from app.channels.signature import is_valid_signature
 from app.core.config import settings
-from app.core.database import get_session
 from app.core.exceptions import UnauthorizedError
-from app.models.enums import ConversationOwner
+from app.jobs.queue import add_job
+from app.models.enums import ChannelType
+from app.routers.dependencies import Session
 from app.schemas.error import ERROR_RESPONSES
-from app.schemas.webhook import RahulCoolGramWebhook, WebhookReceipt
-from app.services.agent_reply import AgentReplyService
+from app.schemas.webhook import (
+    RahulChatWebhook,
+    RahulCoolGramWebhook,
+    WalletWebhook,
+    WebhookReceipt,
+)
 from app.services.webhook import WebhookService
 
 router = APIRouter(prefix="/webhooks", tags=["webhooks"], responses=ERROR_RESPONSES)
 
 
-def check_rahulcoolgram_key(
-    x_rahulcoolgram_key: Annotated[str, Header()] = "",
-) -> None:
-    # compare_digest takes the same time for any wrong key, so timing reveals nothing. It gets
-    # bytes: with str it raises TypeError for a header with non-ASCII characters.
-    sent_key = x_rahulcoolgram_key.encode()
-    expected_key = settings.rahulcoolgram_api_key.encode()
-    if not sent_key or not hmac.compare_digest(sent_key, expected_key):
-        raise UnauthorizedError("Invalid or missing X-RahulCoolGram-Key")
+class CheckSignature:
+    """A dependency that refuses requests not signed with this secret."""
+
+    def __init__(self, secret_setting: str) -> None:
+        self.secret_setting = secret_setting
+
+    async def __call__(
+        self,
+        request: Request,
+        x_rahulcoolgram_timestamp: Annotated[str, Header()] = "",
+        x_rahulcoolgram_signature: Annotated[str, Header()] = "",
+    ) -> None:
+        body = await request.body()  # the exact bytes that were signed
+        secret = getattr(settings, self.secret_setting)
+        if not is_valid_signature(
+            secret, x_rahulcoolgram_timestamp, body, x_rahulcoolgram_signature
+        ):
+            raise UnauthorizedError("Invalid or missing webhook signature")
 
 
-@router.post("/rahulcoolgram", dependencies=[Depends(check_rahulcoolgram_key)])
-async def receive_rahulcoolgram(
-    body: RahulCoolGramWebhook,
-    session: Annotated[AsyncSession, Depends(get_session)],
-    agent: Annotated[Agent, Depends(get_agent)],
-) -> WebhookReceipt:
-    webhook_service = WebhookService(session)
-    conversation = await webhook_service.receive_rahulcoolgram(body)
-    if conversation is None:
-        return WebhookReceipt(status="duplicate")
+check_channel = CheckSignature("rahulcoolgram_webhook_secret")
+check_wallet = CheckSignature("wallet_webhook_secret")
 
-    if conversation.owner != ConversationOwner.AI:
-        return WebhookReceipt(status="saved")  # staff answers this conversation
 
-    # The agent runs inside the request, so RahulCoolGram waits for the model's answer.
-    agent_reply_service = AgentReplyService(session, agent)
-    await agent_reply_service.reply_to(conversation)
+@router.post("/rahulcoolgram", dependencies=[Depends(check_channel)])
+async def receive_rahulcoolgram(body: RahulCoolGramWebhook, session: Session) -> WebhookReceipt:
+    """Only saves the event and its job. The worker does the slow part."""
+    is_new = await WebhookService(session).receive(ChannelType.RAHULCOOLGRAM, body.to_event())
+    return WebhookReceipt(status="saved" if is_new else "duplicate")
+
+
+@router.post("/rahulchat", dependencies=[Depends(check_channel)])
+async def receive_rahulchat(body: RahulChatWebhook, session: Session) -> WebhookReceipt:
+    is_new = await WebhookService(session).receive(ChannelType.RAHULCHAT, body.to_event())
+    return WebhookReceipt(status="saved" if is_new else "duplicate")
+
+
+@router.post("/wallet", dependencies=[Depends(check_wallet)])
+async def receive_wallet(body: WalletWebhook, session: Session) -> WebhookReceipt:
+    """Adds a job that asks the wallet. Repeated callbacks are harmless: the job is too."""
+    await add_job(
+        session, "check_payment", lock=f"payment:{body.payment_id}", provider_id=body.payment_id
+    )
+    await session.commit()
     return WebhookReceipt(status="saved")
