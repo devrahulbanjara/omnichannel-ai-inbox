@@ -4,12 +4,14 @@ version = "0.1.0"
 requires-python = ">=3.14"
 dependencies = [
     "alembic>=1.20.1",
-    "asyncpg>=0.32.0",
+    "argon2-cffi>=25.1.0",
     "fastapi[standard]>=0.162.0",
     "httpx>=0.28.1",
     "langfuse>=5.2.0",
     "loguru>=0.7.3",
     "openai>=3.37.0",
+    "procrastinate>=3.12",
+    "psycopg[binary]>=3.3",
     "pydantic-settings>=2.16.1",
     "sqlalchemy[asyncio]>=2.1.6",
 ]
@@ -21,6 +23,9 @@ entrypoint = "app.main:app"
 dev = [
     "pytest>=9.1.1",
     "ruff>=0.17.2",
+]
+evals = [
+    "deepeval>=4.3,<5",
 ]
 
 [tool.ruff]

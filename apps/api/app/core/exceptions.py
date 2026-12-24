@@ -23,3 +23,13 @@ class ConflictError(AppError):
 class UnauthorizedError(AppError):
     status_code = 401
     code = "unauthorized"
+
+
+class ForbiddenError(AppError):
+    status_code = 403
+    code = "forbidden"
+
+
+class TooManyRequestsError(AppError):
+    status_code = 429
+    code = "too_many_requests"

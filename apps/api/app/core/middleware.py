@@ -7,6 +7,7 @@ from fastapi import Request, Response
 from loguru import logger
 
 from app.core.errors import internal_error_response
+from app.core.logging import current_request_id
 
 HEADER = "X-Request-ID"
 
@@ -16,6 +17,7 @@ async def request_id_middleware(request: Request, call_next) -> Response:
     incoming = request.headers.get(HEADER, "")
     request_id = incoming if 0 < len(incoming) <= 64 else uuid.uuid4().hex
 
+    current_request_id.set(request_id)
     with logger.contextualize(request_id=request_id):
         start = time.perf_counter()
         try:

@@ -1,6 +1,10 @@
 import sys
+from contextvars import ContextVar
 
 from loguru import logger
+
+# Travels from the HTTP request into its jobs, so one id finds every log line.
+current_request_id: ContextVar[str] = ContextVar("current_request_id", default="-")
 
 FORMAT = (
     "<green>{time:HH:mm:ss.SSS}</green> | <level>{level: <7}</level> | "
