@@ -6,7 +6,7 @@ FILLER = r"(?:\s|[!.,]|🙏|😊|❤️|👍)*"
 THANKS = [
     (
         r"(?:thanks|thank you|thank u|thankyou|ty|thx)(?: so much| a lot| very much)?",
-        "You're welcome! Message us any time. 😊",
+        "Anytime! Have a great day 😊",
     ),
     (
         r"(?:dherai )?(?:dhanyabad|dhanyabaad|dhanyawad)",

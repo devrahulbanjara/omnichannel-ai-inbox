@@ -18,7 +18,7 @@ class Guardrail(ABC):
 | When | Class | Does |
 |---|---|---|
 | Before the model | `MessageRateGuardrail` | Stops one chat from using up the model's quota ([rate-limit.md](rate-limit.md)) |
-| Before sending | `PlainTextGuardrail` | Removes markdown, because chat apps show `**` as it is. It repairs and never blocks |
+| Before sending | `PlainTextGuardrail` | Removes markdown, because chat apps show `**` as it is, and long dashes, which make a reply look machine-written. It repairs and never blocks |
 | | `LengthGuardrail` | No empty reply, none longer than the channel allows |
 | | `ScriptGuardrail` | No Nepali letters to a customer who writes in Latin letters, and the opposite |
 | | `PromiseGuardrail` | No promise to refund, hold, cancel or discount, and no "your order is placed" without an order |

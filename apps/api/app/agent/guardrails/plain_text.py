@@ -4,11 +4,16 @@ from app.agent.guardrails.base import Guardrail, GuardrailContext, GuardrailResu
 
 
 class PlainTextGuardrail(Guardrail):
-    """Removes markdown. Chat apps show its symbols as they are, and the model does not always
-    follow the prompt's rule to write plain text."""
+    """Removes markdown and long dashes. Chat apps show markdown symbols as they are, people
+    rarely type long dashes, and the model does not always follow the prompt's rules."""
 
     async def check(self, text: str, context: GuardrailContext) -> GuardrailResult:
-        return GuardrailResult(strip_markdown(text))
+        return GuardrailResult(replace_long_dashes(strip_markdown(text)))
+
+
+def replace_long_dashes(text: str) -> str:
+    text = re.sub(r"(?<=\w)[ \t]*—[ \t]*(?=\w)", ", ", text)  # "Yes — we do" -> "Yes, we do"
+    return text.replace("—", "-").replace(" – ", " - ")
 
 
 def strip_markdown(text: str) -> str:
