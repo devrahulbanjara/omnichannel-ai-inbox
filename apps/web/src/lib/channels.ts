@@ -2,17 +2,18 @@ import type { ChannelType } from "./types"
 
 export const CHANNEL_LABEL: Record<ChannelType, string> = {
   rahulcoolgram: "RahulCoolGram",
-  instagram: "Instagram",
-  messenger: "Messenger",
-  whatsapp: "WhatsApp",
-  telegram: "Telegram",
-  web: "Website",
-  email: "Email",
+  rahulchat: "RahulChat",
 }
 
 export const CHANNEL_TYPES = Object.keys(CHANNEL_LABEL) as ChannelType[]
 
-export const npr = (n: number) => `NPR ${n.toLocaleString("en-IN")}`
+export const npr = (n: number) => `Rs ${n.toLocaleString("en-IN")}`
+
+// "payment_problem" -> "Payment problem"
+export const words = (code: string) => {
+  const text = code.replaceAll("_", " ")
+  return text[0].toUpperCase() + text.slice(1)
+}
 
 export const initials = (name: string) =>
   name

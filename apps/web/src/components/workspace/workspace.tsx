@@ -3,9 +3,9 @@
 import { useEffect, useState, useSyncExternalStore } from "react"
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable"
 import { ApiError } from "@/lib/api"
-import { useConversations, useLiveUpdates, useMarkRead, useMessages, useSendReply, useSetOwner } from "@/lib/queries"
-import type { Assignee, Conversation } from "@/lib/types"
-import { AppRail } from "./app-rail"
+import { useConversations, useMarkRead } from "@/lib/queries"
+import type { Conversation } from "@/lib/types"
+import { StatusMessage } from "./app-shell"
 import { ContextPanel } from "./context-panel"
 import { ConversationView } from "./conversation-view"
 import { InboxList } from "./inbox-list"
@@ -45,25 +45,13 @@ const Handle = () => (
   <ResizableHandle className="w-2 bg-transparent after:w-2 [&>div]:opacity-0 hover:[&>div]:opacity-100" withHandle />
 )
 
-function StatusMessage({ title, detail }: { title: string; detail?: string }) {
-  return (
-    <main className="flex h-dvh items-center justify-center p-6 text-center">
-      <div className="space-y-1">
-        <p className="text-sm font-medium">{title}</p>
-        {detail && <p className="text-sm text-muted-foreground">{detail}</p>}
-      </div>
-    </main>
-  )
-}
-
 export function Workspace() {
-  useLiveUpdates()
   const { data: conversations, error, isPending } = useConversations()
 
   if (isPending) return <StatusMessage title="Loading conversations…" />
-  if (error) {
+  if (!conversations) {
     const requestId = error instanceof ApiError && error.requestId ? ` · Request ID ${error.requestId}` : ""
-    return <StatusMessage title="Could not load conversations" detail={error.message + requestId} />
+    return <StatusMessage title="Could not load conversations" detail={(error?.message ?? "") + requestId} />
   }
   if (conversations.length === 0) return <StatusMessage title="No conversations yet" />
 
@@ -80,9 +68,6 @@ function WorkspaceScreen({ conversations }: { conversations: Conversation[] }) {
   const [detailsOpen, setDetailsOpen] = useState(false)
 
   const current = conversations.find((c) => c.id === selectedId) ?? conversations[0]
-  const { data: messages = [] } = useMessages(current.id)
-  const selected = { ...current, messages }
-  const sendReply = useSendReply()
   const { mutate: markRead } = useMarkRead()
 
   const pageActive = usePageActive()
@@ -93,26 +78,17 @@ function WorkspaceScreen({ conversations }: { conversations: Conversation[] }) {
     if (pageActive && current.id === openedId && current.unread > 0) markRead(current.id)
   }, [pageActive, current.id, current.unread, openedId, markRead])
 
-  const setOwner = useSetOwner()
-  const assign = (owner: Assignee["type"]) => setOwner.mutate({ conversationId: selected.id, owner })
-
-  const send = (text: string) =>
-    sendReply.mutate({ conversationId: selected.id, text, idempotencyKey: crypto.randomUUID() })
-
   const select = (id: string) => {
     setSelectedId(id)
     setOpenedId(id)
-    sendReply.reset()
     setMobileView("thread")
   }
 
-  const list = <InboxList conversations={conversations} selectedId={selected.id} onSelect={select} />
+  const list = <InboxList conversations={conversations} selectedId={current.id} onSelect={select} />
   const thread = (
     <ConversationView
-      conversation={selected}
-      onAssign={assign}
-      onSend={send}
-      sendError={sendReply.error?.message}
+      key={current.id}
+      conversation={current}
       onBack={isDesktop ? undefined : () => setMobileView("list")}
       onOpenDetails={isWide ? undefined : () => (isDesktop ? setDetailsOpen(true) : setMobileView("details"))}
     />
@@ -120,20 +96,18 @@ function WorkspaceScreen({ conversations }: { conversations: Conversation[] }) {
 
   if (!isDesktop)
     return (
-      <main className="flex h-dvh gap-3 p-3">
-        <AppRail />
-        <div className="min-w-0 flex-1">
-          {mobileView === "list" && list}
-          {mobileView === "thread" && thread}
-          {mobileView === "details" && <ContextPanel conversation={selected} onClose={() => setMobileView("thread")} />}
-        </div>
-      </main>
+      <>
+        {mobileView === "list" && list}
+        {mobileView === "thread" && thread}
+        {mobileView === "details" && (
+          <ContextPanel key={current.id} conversation={current} onClose={() => setMobileView("thread")} />
+        )}
+      </>
     )
 
   return (
-    <main className="flex h-dvh gap-2 p-3">
-      <AppRail />
-      <ResizablePanelGroup orientation="horizontal" className="min-w-0 flex-1">
+    <>
+      <ResizablePanelGroup orientation="horizontal">
         <ResizablePanel defaultSize="26" minSize="20" maxSize="36">
           {list}
         </ResizablePanel>
@@ -143,7 +117,7 @@ function WorkspaceScreen({ conversations }: { conversations: Conversation[] }) {
           <>
             <Handle />
             <ResizablePanel defaultSize="24" minSize="18" maxSize="32">
-              <ContextPanel conversation={selected} />
+              <ContextPanel key={current.id} conversation={current} />
             </ResizablePanel>
           </>
         )}
@@ -152,10 +126,10 @@ function WorkspaceScreen({ conversations }: { conversations: Conversation[] }) {
         <>
           <div className="fixed inset-0 z-40 bg-foreground/10 animate-in fade-in-0" onClick={() => setDetailsOpen(false)} />
           <div className="fixed inset-y-3 right-3 z-50 w-80 animate-in slide-in-from-right-4 fade-in-0">
-            <ContextPanel conversation={selected} onClose={() => setDetailsOpen(false)} solid />
+            <ContextPanel key={current.id} conversation={current} onClose={() => setDetailsOpen(false)} solid />
           </div>
         </>
       )}
-    </main>
+    </>
   )
 }

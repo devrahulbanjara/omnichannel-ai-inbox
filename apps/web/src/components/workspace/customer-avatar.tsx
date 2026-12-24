@@ -25,7 +25,7 @@ export function CustomerAvatar({
   size?: "default" | "lg"
 }) {
   return (
-    <div className="relative shrink-0">
+    <div className="relative h-fit shrink-0">
       <Avatar className={size === "lg" ? "size-16" : "size-10"}>
         <AvatarFallback className="bg-accent text-accent-foreground font-medium">{initials(name)}</AvatarFallback>
       </Avatar>

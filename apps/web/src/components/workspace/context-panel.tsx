@@ -1,34 +1,55 @@
-import { Flame, MapPin, Phone, Plus, X } from "lucide-react"
-import { AiMark } from "@/components/ui/ai-mark"
+"use client"
+
+import { useState } from "react"
+import { Phone, X } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Progress } from "@/components/ui/progress"
+import { Input } from "@/components/ui/input"
 import { Panel, Tile } from "@/components/ui/surface"
 import { Tag } from "@/components/ui/tag"
-import { npr } from "@/lib/channels"
-import { paymentTone, priorityTone } from "@/lib/tones"
+import { send } from "@/lib/api"
+import { words } from "@/lib/channels"
+import { formatTime } from "@/lib/from-api"
+import { useChange, useCustomerOrders, useFacts, useNotes, useSameCustomer, useTeam } from "@/lib/queries"
 import type { Conversation } from "@/lib/types"
-import { cn } from "@/lib/utils"
 import { CustomerAvatar } from "./customer-avatar"
-import { LEAD_STAGE } from "./shared"
+import { OrderCard } from "./order-card"
 
-function Section({ title, items, children }: { title: string; items?: unknown[]; children: React.ReactNode }) {
+function Section({ title, error, children }: { title: string; error?: Error | null; children: React.ReactNode }) {
   return (
     <section className="space-y-2.5 border-t p-4">
-      <div className="flex items-center justify-between">
-        <h3 className="text-overline">
-          {title}
-          {items && <span className="ml-1 font-normal">({items.length})</span>}
-        </h3>
-        <Button variant="ghost" size="icon-xs" aria-label={`Add ${title.toLowerCase()}`}>
-          <Plus />
-        </Button>
-      </div>
-      {items?.length === 0 ? <p className="text-caption">None yet</p> : children}
+      <h3 className="text-overline">{title}</h3>
+      {children}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error.message}
+        </p>
+      )}
     </section>
   )
 }
 
-const scoreBand = (s: number) => (s >= 80 ? "Hot" : s >= 50 ? "Warm" : "Cold")
+// One text field that is saved with Enter and then empty again.
+function AddField({ label, maxLength, onAdd }: { label: string; maxLength: number; onAdd: (text: string) => void }) {
+  const [text, setText] = useState("")
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (!text.trim()) return
+        onAdd(text.trim())
+        setText("")
+      }}
+    >
+      <Input
+        value={text}
+        maxLength={maxLength}
+        aria-label={label}
+        placeholder={`${label}…`}
+        onChange={(e) => setText(e.target.value)}
+      />
+    </form>
+  )
+}
 
 export function ContextPanel({
   conversation: c,
@@ -49,88 +70,144 @@ export function ContextPanel({
         )}
         <CustomerAvatar name={c.customer.name} channel={c.channel} size="lg" />
         <p className="text-title mt-3">{c.customer.name}</p>
-        <p className="text-caption">{c.customer.handle}</p>
-
-        <Tile className="mt-4 w-full space-y-2 p-3 text-left">
-          <div className="flex items-center justify-between text-xs">
-            <span className="flex items-center gap-1.5 font-medium">
-              <AiMark className="size-3.5" /> AI qualification
-            </span>
-            <span className="flex items-center gap-1 font-semibold tabular-nums">
-              {scoreBand(c.score) === "Hot" && <Flame className="size-3.5 text-destructive" />}
-              {scoreBand(c.score)} · {c.score}
-            </span>
-          </div>
-          <Progress value={c.score} className="h-1.5 *:data-[slot=progress-indicator]:bg-ai" />
-          <p className="text-meta">Stage: {LEAD_STAGE[c.leadStage]}</p>
-        </Tile>
+        {c.customer.phone && (
+          <p className="text-caption flex items-center gap-1.5">
+            <Phone className="size-3.5" /> {c.customer.phone}
+          </p>
+        )}
       </div>
-
-      <Section title="Customer" items={c.customer.phone || c.customer.address ? undefined : []}>
-        <div className="space-y-1.5 text-sm [&_svg]:size-3.5 [&_svg]:text-muted-foreground">
-          {c.customer.phone && (
-            <p className="flex items-center gap-2">
-              <Phone /> {c.customer.phone}
-            </p>
-          )}
-          {c.customer.address && (
-            <p className="flex items-center gap-2">
-              <MapPin /> {c.customer.address}
-            </p>
-          )}
-        </div>
-      </Section>
-
-      <Section title="Internal notes" items={c.notes}>
-        {c.notes.map((n) => (
-          <Tile key={n.id}>
-            <div className="text-meta flex justify-between">
-              <span className={cn("font-medium text-foreground", n.isAI && "text-ai")}>{n.author}</span>
-              {n.at}
-            </div>
-            <p className="text-sm leading-snug">{n.body}</p>
-          </Tile>
-        ))}
-      </Section>
-
-      <Section title="Tickets" items={c.tickets}>
-        {c.tickets.map((t) => (
-          <Tile key={t.id} className="space-y-1.5">
-            <div className="text-meta flex items-center justify-between">
-              #{t.number}
-              <Tag tone={priorityTone[t.priority]} className="uppercase">
-                {t.priority}
-              </Tag>
-            </div>
-            <p className="text-sm font-medium">{t.title}</p>
-            <div className="text-meta flex items-center justify-between">
-              <Tag className="uppercase">{t.status.replace("_", " ")}</Tag>
-              {t.at}
-            </div>
-          </Tile>
-        ))}
-      </Section>
-
-      <Section title="Orders" items={c.orders}>
-        {c.orders.map((o) => (
-          <Tile key={o.id}>
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-semibold">#{o.number}</span>
-              <Tag className="capitalize">{o.fulfillment}</Tag>
-            </div>
-            <div className="text-caption flex items-center justify-between">
-              {o.items} item{o.items > 1 && "s"} · {o.zone}
-              <Tag tone={paymentTone[o.payment]} className="capitalize">
-                {o.payment}
-              </Tag>
-            </div>
-            <div className="text-caption flex items-center justify-between">
-              {o.at}
-              <span className="font-semibold text-foreground tabular-nums">{npr(o.total)}</span>
-            </div>
-          </Tile>
-        ))}
-      </Section>
+      <SameCustomer conversationId={c.id} />
+      {c.owner === "staff" && <AssigneePicker conversation={c} />}
+      <Labels conversation={c} />
+      <Facts conversationId={c.id} />
+      <Orders conversationId={c.id} />
+      <Notes conversationId={c.id} />
     </Panel>
+  )
+}
+
+function SameCustomer({ conversationId }: { conversationId: string }) {
+  const { data: others = [] } = useSameCustomer(conversationId)
+  const merge = useChange((otherId: string) =>
+    send("POST", `/conversations/${conversationId}/same-customer`, { other_customer_id: otherId }),
+  )
+  if (others.length === 0) return null
+
+  return (
+    <Section title="Same person?" error={merge.error}>
+      {others.map((other) => (
+        <Tile key={other.id}>
+          <p className="text-sm">
+            {other.name} uses the same phone number{other.phone && ` (${other.phone})`}.
+          </p>
+          <Button size="sm" variant="outline" disabled={merge.isPending} onClick={() => merge.mutate(other.id)}>
+            Yes, join them
+          </Button>
+        </Tile>
+      ))}
+    </Section>
+  )
+}
+
+function AssigneePicker({ conversation: c }: { conversation: Conversation }) {
+  const { data: team = [] } = useTeam()
+  const assign = useChange((userId: string | null) =>
+    send("PUT", `/conversations/${c.id}/assignee`, { user_id: userId }),
+  )
+  return (
+    <Section title="Who takes care" error={assign.error}>
+      <select
+        aria-label="Who takes care"
+        className="h-8 w-full rounded-lg border border-input bg-card px-2 text-sm"
+        value={c.assignedUserId ?? ""}
+        onChange={(e) => assign.mutate(e.target.value || null)}
+      >
+        <option value="">Nobody yet</option>
+        {team.map((person) => (
+          <option key={person.id} value={person.id}>
+            {person.name}
+          </option>
+        ))}
+      </select>
+    </Section>
+  )
+}
+
+function Labels({ conversation: c }: { conversation: Conversation }) {
+  const save = useChange((labels: string[]) => send("PUT", `/conversations/${c.id}/labels`, { labels }))
+  return (
+    <Section title="Labels" error={save.error}>
+      {c.labels.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {c.labels.map((label) => (
+            <Tag key={label}>
+              {label}
+              <button
+                aria-label={`Remove label ${label}`}
+                onClick={() => save.mutate(c.labels.filter((other) => other !== label))}
+              >
+                <X className="size-3" />
+              </button>
+            </Tag>
+          ))}
+        </div>
+      )}
+      <AddField label="Add a label" maxLength={30} onAdd={(label) => save.mutate([...c.labels, label])} />
+    </Section>
+  )
+}
+
+function Facts({ conversationId }: { conversationId: string }) {
+  const { data: facts = [] } = useFacts(conversationId)
+  const forget = useChange((factId: string) =>
+    send("DELETE", `/conversations/${conversationId}/customer-facts/${factId}`),
+  )
+  return (
+    <Section title="What the AI remembers" error={forget.error}>
+      {facts.length === 0 && <p className="text-caption">Nothing yet</p>}
+      {facts.map((fact) => (
+        <div key={fact.id} className="flex items-center gap-2 text-sm">
+          <span className="text-muted-foreground">{words(fact.kind)}</span>
+          <span className="flex-1">{fact.value}</span>
+          <Button variant="ghost" size="icon-xs" aria-label={`Forget ${words(fact.kind)}`} onClick={() => forget.mutate(fact.id)}>
+            <X />
+          </Button>
+        </div>
+      ))}
+    </Section>
+  )
+}
+
+function Orders({ conversationId }: { conversationId: string }) {
+  const { data: orders = [] } = useCustomerOrders(conversationId)
+  return (
+    <Section title="Orders">
+      {orders.length === 0 && <p className="text-caption">None yet</p>}
+      {orders.map((order) => (
+        <OrderCard key={order.id} order={order} />
+      ))}
+    </Section>
+  )
+}
+
+function Notes({ conversationId }: { conversationId: string }) {
+  const { data: notes = [] } = useNotes(conversationId)
+  const { data: team } = useTeam()
+  const add = useChange((text: string) => send("POST", `/conversations/${conversationId}/notes`, { text }))
+  return (
+    <Section title="Notes for the team" error={add.error}>
+      {notes.map((note) => (
+        <Tile key={note.id}>
+          <div className="text-meta flex justify-between">
+            <span className="font-medium text-foreground">
+              {team?.find((person) => person.id === note.author_id)?.name}
+            </span>
+            {formatTime(note.created_at)}
+          </div>
+          <p className="text-sm leading-snug whitespace-pre-wrap">{note.text}</p>
+        </Tile>
+      ))}
+      <AddField label="Add a note" maxLength={1000} onAdd={(text) => add.mutate(text)} />
+    </Section>
   )
 }

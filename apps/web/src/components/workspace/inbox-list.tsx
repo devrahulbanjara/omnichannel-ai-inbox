@@ -1,7 +1,7 @@
 "use client"
 
 import { useMemo, useState } from "react"
-import { ChevronsUpDown, Flame, Search } from "lucide-react"
+import { Search } from "lucide-react"
 import { Input } from "@/components/ui/input"
 import { Tag } from "@/components/ui/tag"
 import { Panel } from "@/components/ui/surface"
@@ -12,13 +12,13 @@ import { useOrganization } from "@/lib/queries"
 import type { ChannelType, Conversation } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { CustomerAvatar } from "./customer-avatar"
-import { AssigneeTag, preview } from "./shared"
+import { AssigneeTag } from "./shared"
 
 const FILTERS = {
-  all: () => true,
-  staff: (c: Conversation) => c.assignee.type === "staff",
-  ai: (c: Conversation) => c.assignee.type === "ai",
-  human: (c: Conversation) => c.needsHuman,
+  open: (c: Conversation) => !c.resolved,
+  human: (c: Conversation) => !c.resolved && c.handoffReason !== undefined,
+  ai: (c: Conversation) => !c.resolved && c.owner === "ai",
+  done: (c: Conversation) => c.resolved,
 } as const
 
 type Filter = keyof typeof FILTERS
@@ -32,7 +32,7 @@ export function InboxList({
   selectedId: string
   onSelect: (id: string) => void
 }) {
-  const [filter, setFilter] = useState<Filter>("all")
+  const [filter, setFilter] = useState<Filter>("open")
   const [channel, setChannel] = useState<ChannelType | null>(null)
   const [query, setQuery] = useState("")
   const { data: organization } = useOrganization()
@@ -43,22 +43,22 @@ export function InboxList({
         (c) =>
           FILTERS[filter](c) &&
           (!channel || c.channel === channel) &&
-          c.customer.name.toLowerCase().includes(query.trim().toLowerCase()),
+          `${c.customer.name} ${c.labels.join(" ")}`.toLowerCase().includes(query.trim().toLowerCase()),
       ),
     [conversations, filter, channel, query],
   )
-  const needsHuman = conversations.filter((c) => c.needsHuman).length
+  const needsHuman = conversations.filter(FILTERS.human).length
 
   return (
     <Panel>
       <header className="space-y-3 p-4 pb-3">
-        <button className="flex w-full items-center gap-2 rounded-lg text-left">
-          <div className="min-w-0 flex-1">
-            <p className="text-caption">Workspace</p>
-            <p className="text-title truncate">{organization?.name ?? ""}</p>
-          </div>
-          <ChevronsUpDown className="size-4 text-muted-foreground" />
-        </button>
+        <div>
+          <p className="text-caption">Store</p>
+          <p className="text-title truncate">{organization?.name ?? ""}</p>
+        </div>
+        {organization && !organization.ai_enabled && (
+          <Tag tone="warning">The AI is switched off. Staff answer everything.</Tag>
+        )}
 
         <div className="relative">
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -72,13 +72,13 @@ export function InboxList({
 
         <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
           <TabsList className="glass-raised w-full">
-            <TabsTrigger value="all">All</TabsTrigger>
-            <TabsTrigger value="staff">Staff</TabsTrigger>
-            <TabsTrigger value="ai">AI</TabsTrigger>
+            <TabsTrigger value="open">Open</TabsTrigger>
             <TabsTrigger value="human">
-              Human
+              Needs staff
               {needsHuman > 0 && <span className="size-1.5 rounded-full bg-destructive" />}
             </TabsTrigger>
+            <TabsTrigger value="ai">AI</TabsTrigger>
+            <TabsTrigger value="done">Done</TabsTrigger>
           </TabsList>
         </Tabs>
 
@@ -129,15 +129,13 @@ export function InboxList({
                       c.unread ? "font-semibold text-foreground" : "text-muted-foreground",
                     )}
                   >
-                    {preview(c)}
+                    {c.lastMessageText}
                   </p>
                   <div className="mt-1.5 flex items-center gap-1.5">
                     <AssigneeTag conversation={c} />
-                    {c.score >= 80 && (
-                      <Tag tone="danger">
-                        <Flame /> Hot
-                      </Tag>
-                    )}
+                    {c.labels.slice(0, 2).map((label) => (
+                      <Tag key={label}>{label}</Tag>
+                    ))}
                     {c.unread > 0 && (
                       <span className="bg-brand ml-auto flex size-4.5 items-center justify-center rounded-full text-2xs font-semibold text-white">
                         {c.unread}

@@ -1,64 +1,29 @@
-export type ChannelType = "rahulcoolgram" | "instagram" | "messenger" | "whatsapp" | "telegram" | "web" | "email"
+import type { ApiAssigneeType, ApiConversation, ApiMessage } from "./api"
 
-// Who answers the customer. "staff" means any store employee; there are no logins yet.
-export type Assignee = { type: "ai" } | { type: "staff" }
+export type ChannelType = "rahulcoolgram" | "rahulchat"
 
-export type LeadStage = "new" | "interested" | "ordering" | "won" | "lost"
-
-export type Tags = { intent: string; urgency: "low" | "medium" | "high" }
-
-export type Product = { id: string; name: string; variant: string; price: number }
-
-export type Message =
-  | {
-      id: string
-      kind: "text"
-      sender: "customer" | "ai" | "staff"
-      text: string
-      at: string
-      status?: "queued" | "sent" | "failed" | "delivered" | "read"
-      error?: string
-      tags?: Tags
-    }
-  | { id: string; kind: "products"; sender: "ai" | "staff"; items: Product[]; at: string }
-  | { id: string; kind: "event"; text: string; at: string }
-
-export type Note = { id: string; author: string; isAI: boolean; body: string; at: string }
-
-export type Ticket = {
+export type Message = {
   id: string
-  number: number
-  title: string
-  priority: "low" | "medium" | "high" | "urgent"
-  status: "open" | "in_progress" | "closed"
+  sender: "customer" | "ai" | "staff"
+  senderId?: string
+  text: string
   at: string
-}
-
-export type Order = {
-  id: string
-  number: number
-  items: number
-  zone: string
-  total: number
-  fulfillment: "pending" | "confirmed" | "dispatched" | "delivered"
-  payment: "unpaid" | "paid"
-  at: string
+  status?: NonNullable<ApiMessage["delivery_status"]>
+  error?: string
 }
 
 export type Conversation = {
   id: string
-  customer: { name: string; handle: string; phone?: string; address?: string }
+  customer: { name: string; phone?: string }
   channel: ChannelType
-  assignee: Assignee
-  needsHuman: boolean
-  leadStage: LeadStage
-  score: number
+  owner: ApiAssigneeType
+  assignedUserId?: string
+  handoffReason?: NonNullable<ApiConversation["handoff_reason"]>
+  resolved: boolean
+  replyWindowOpen: boolean
+  labels: string[]
+  summary?: string
   unread: number
   lastAt: string
-  lastMessageText?: string
-  summary: string
-  messages: Message[]
-  notes: Note[]
-  tickets: Ticket[]
-  orders: Order[]
+  lastMessageText: string
 }

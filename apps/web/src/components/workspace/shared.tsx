@@ -1,16 +1,26 @@
-import { Hand, UserRound } from "lucide-react"
+import { CircleCheck, Hand, UserRound } from "lucide-react"
 import { AiMark } from "@/components/ui/ai-mark"
 import { Tag } from "@/components/ui/tag"
+import { words } from "@/lib/channels"
+import { useTeam } from "@/lib/queries"
 import type { Conversation } from "@/lib/types"
 
 export function AssigneeTag({ conversation: c, className }: { conversation: Conversation; className?: string }) {
-  if (c.needsHuman)
+  const { data: team } = useTeam()
+
+  if (c.resolved)
     return (
-      <Tag tone="danger" className={className}>
-        <Hand /> Needs human
+      <Tag tone="success" className={className}>
+        <CircleCheck /> Resolved
       </Tag>
     )
-  if (c.assignee.type === "ai")
+  if (c.handoffReason)
+    return (
+      <Tag tone="danger" className={className}>
+        <Hand /> {words(c.handoffReason)}
+      </Tag>
+    )
+  if (c.owner === "ai")
     return (
       <Tag tone="brand" className={className}>
         <AiMark /> AI agent
@@ -18,24 +28,7 @@ export function AssigneeTag({ conversation: c, className }: { conversation: Conv
     )
   return (
     <Tag className={className}>
-      <UserRound /> Staff
+      <UserRound /> {team?.find((person) => person.id === c.assignedUserId)?.name ?? "Nobody yet"}
     </Tag>
   )
-}
-
-export const LEAD_STAGE: Record<Conversation["leadStage"], string> = {
-  new: "New",
-  interested: "Interested",
-  ordering: "Ordering",
-  won: "Won",
-  lost: "Lost",
-}
-
-export function preview(c: Conversation) {
-  const last = c.messages.at(-1)
-  if (!last) return c.lastMessageText ?? ""
-  if (last.kind === "products") return `Shared ${last.items.length} products`
-  if (last.kind === "event") return last.text
-  const prefix = { customer: "", ai: "AI: ", staff: "Team: " }[last.sender]
-  return prefix + last.text
 }
