@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts the API, the dashboard and RahulCoolGram together. Ctrl+C stops all three.
+# Starts the API, the worker, the dashboard and RahulCoolGram together. Ctrl+C stops them all.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
@@ -32,12 +32,13 @@ stop_all() {
 trap stop_all INT TERM EXIT
 
 start api apps/api uv run fastapi dev
+start worker apps/api uv run python -m app.worker
 start web apps/web npm run dev
 start rahulcoolgram apps/rahulcoolgram uv run fastapi dev --port 8100
 
 echo "API            http://localhost:8000/docs"
 echo "Dashboard      http://localhost:3000"
 echo "RahulCoolGram  http://localhost:8100"
-echo "Ctrl+C stops all three."
+echo "Ctrl+C stops them all."
 
 wait

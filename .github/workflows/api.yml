@@ -23,7 +23,7 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U inbox" --health-interval 2s --health-retries 15
     env:
-      DATABASE_URL: postgresql+asyncpg://inbox:inbox@localhost:5432/inbox_test
+      DATABASE_URL: postgresql+psycopg://inbox:inbox@localhost:5432/inbox_test
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6

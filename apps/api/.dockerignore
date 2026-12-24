@@ -1,0 +1,7 @@
+.venv
+.env
+**/__pycache__
+tests
+evals
+.*_cache
+.deepeval

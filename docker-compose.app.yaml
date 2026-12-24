@@ -1,0 +1,56 @@
+# The whole system in containers:
+#   docker compose -f docker-compose.yaml -f docker-compose.app.yaml up --build -d --wait
+# Reads GROQ_API_KEY and the other keys from apps/api/.env. Dashboard: http://localhost:3000
+x-api: &api
+  build: apps/api
+  env_file: apps/api/.env
+  environment:
+    DATABASE_URL: postgresql+psycopg://inbox:inbox@postgres:5432/inbox
+    RAHULCOOLGRAM_URL: http://rahulcoolgram:8100
+    WALLET_URL: http://rahulcoolgram:8100
+
+services:
+  migrate:
+    <<: *api
+    command: sh -c "alembic upgrade head && python -m scripts.seed"
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *api
+    ports: ["8000:8000"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready')
+      interval: 5s
+      retries: 10
+
+  worker:
+    <<: *api
+    command: python -m app.worker
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+    stop_grace_period: 35s # the worker lets running jobs finish for 30 seconds
+
+  rahulcoolgram:
+    build: apps/rahulcoolgram
+    environment:
+      OMNICHANNEL_WEBHOOK_URL: http://api:8000/webhooks/rahulcoolgram
+      RAHULCHAT_WEBHOOK_URL: http://api:8000/webhooks/rahulchat
+      WALLET_WEBHOOK_URL: http://api:8000/webhooks/wallet
+    ports: ["8100:8100"]
+    restart: unless-stopped
+
+  web:
+    build: apps/web
+    ports: ["3000:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+    restart: unless-stopped
