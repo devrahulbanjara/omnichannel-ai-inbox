@@ -35,7 +35,7 @@ class Settings(BaseSettings):
 
     llm_timeout_seconds: float = 20  # per attempt
     llm_max_retries: int = 2  # after the first attempt, per model
-    agent_turn_seconds: float = 45  # one whole reply, over all models and retries
+    agent_turn_seconds: float = 75  # one whole reply, over all models and retries
     agent_wait_seconds: float = 3  # a customer may send one thought in several messages
     agent_messages_per_minute: int = Field(default=10, ge=1)  # per conversation
 

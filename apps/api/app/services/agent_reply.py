@@ -99,10 +99,11 @@ class AgentReplyService:
     async def suggest(self, conversation: Conversation) -> str:
         """A draft for staff. Nothing is sent."""
         history = await MessageService(self.session).list_for(conversation)
-        while history and history[-1].is_automatic:
+        # "Staff will reply" is not an answer either.
+        while history and (history[-1].is_automatic or history[-1].text == STAFF_WILL_REPLY):
             history.pop()
         if not history or history[-1].sender_type != SenderType.CUSTOMER:
-            raise ConflictError("There is no customer message to answer")
+            raise ConflictError("The last customer message is already answered")
         org = await self.session.get_one(Organization, conversation.org_id)
 
         reply, _prompt, _version = await self._run_agent(org, conversation, history, is_draft=True)

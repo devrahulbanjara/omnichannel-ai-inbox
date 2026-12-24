@@ -29,7 +29,7 @@ class Message(Base):
     direction: Mapped[str]  # Direction
     sender_type: Mapped[str]  # SenderType
     sent_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))  # staff
-    # Written by code about an order, e.g. "payment received". It answers no question.
+    # Written by code, e.g. "payment received". It answers no question: the customer still waits.
     is_automatic: Mapped[bool] = mapped_column(default=False, server_default="false")
     maybe_delivered: Mapped[bool] = mapped_column(default=False, server_default="false")
     text: Mapped[str]

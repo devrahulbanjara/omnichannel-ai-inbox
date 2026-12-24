@@ -14,6 +14,12 @@ from app.models import Conversation, CustomerIdentity, Message, User
 from app.models.enums import ConversationOwner, DeliveryStatus, HandoffReason
 from app.services.conversation import ConversationService
 
+# The AI had a problem, not the customer. The question still waits for an answer.
+UNANSWERED_REASONS = (
+    HandoffReason.AI_UNAVAILABLE,
+    HandoffReason.REPLY_BLOCKED,
+    HandoffReason.TOO_MANY_MESSAGES,
+)
 FOLLOW_UP_TEMPLATE = "follow_up"
 FOLLOW_UP_TEXT = "Namaste {name}, we have an update for you. Please reply to continue."
 
@@ -118,7 +124,7 @@ class MessageService:
     ) -> Message:
         """Add a message of the AI or of code, whoever owns the chat. The caller commits."""
         message = conversation.reply_as_ai(text)
-        message.is_automatic = is_automatic
+        message.is_automatic = is_automatic or handoff_reason in UNANSWERED_REASONS
         message.cards = cards or None
         if order_id is not None:
             message.order_id = order_id

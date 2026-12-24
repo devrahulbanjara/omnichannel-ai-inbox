@@ -22,6 +22,7 @@ class HandToStaffTool(Tool):
         "so do not write a reply."
     )
     args_model = HandToStaffArgs
+    changes_data = True
 
     async def run(self, arguments: str, context: ToolContext) -> str:
         args = HandToStaffArgs.model_validate_json(arguments)

@@ -15,7 +15,7 @@ Code: `apps/api/app/core/retry.py`
 | Asking the wallet if it was paid (job) | 8 attempts, growing waits | the order expires unpaid |
 | The dashboard's own "send" | 2 times, only if the API was not reached | the text returns to the box |
 
-A model reply also has a total time limit (`AGENT_TURN_SECONDS`, 45 s) over all models and tries.
+A model reply also has a total time limit (`AGENT_TURN_SECONDS`, 75 s) over all models and tries. A free model that is over its limit per minute asks for a wait of some seconds; up to 30 are accepted. Giving up there once lost an order in the middle. An empty daily quota asks for minutes, so the other model takes over at once.
 
 ## Why a retry does no harm
 

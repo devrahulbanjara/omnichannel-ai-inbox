@@ -6,9 +6,10 @@ from sqlalchemy.orm.attributes import set_committed_value
 
 from app.core.events import publish_event
 from app.core.exceptions import ConflictError, NotFoundError
-from app.models import Channel, Conversation, Customer, Note, Organization, User
+from app.jobs.queue import add_answer_job
+from app.models import Channel, Conversation, Customer, Message, Note, Organization, User
 from app.models.base import utc_now
-from app.models.enums import ConversationOwner, ConversationStatus
+from app.models.enums import ConversationOwner, ConversationStatus, SenderType
 
 
 class ConversationService:
@@ -61,7 +62,8 @@ class ConversationService:
     async def set_owner(
         self, conversation: Conversation, owner: ConversationOwner, user: User
     ) -> Conversation:
-        """Give the conversation to the AI or to staff and tell every dashboard. Safe to repeat."""
+        """Give the conversation to the AI or to staff and tell every dashboard. Safe to repeat.
+        The AI answers a message that still waits."""
         current_owner = await self.lock_owner(conversation)
         if current_owner == owner:
             await self.session.commit()  # nothing changed; releases the lock
@@ -69,7 +71,19 @@ class ConversationService:
         conversation.set_owner(owner)
         if owner == ConversationOwner.STAFF:
             conversation.assigned_user_id = user.id
+        else:
+            await self._answer_waiting_message(conversation)
         return await self._save(conversation)
+
+    async def _answer_waiting_message(self, conversation: Conversation) -> None:
+        newest = await self.session.scalar(
+            select(Message)
+            .where(Message.conversation_id == conversation.id, Message.is_automatic.is_(False))
+            .order_by(Message.created_at.desc())
+            .limit(1)
+        )
+        if newest is not None and newest.sender_type == SenderType.CUSTOMER:
+            await add_answer_job(self.session, newest)
 
     async def set_status(
         self, conversation: Conversation, status: ConversationStatus

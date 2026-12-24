@@ -19,7 +19,10 @@ def build_model(settings: Settings, model: str, reasoning_effort: str | None = N
         settings.llm_timeout_seconds,
         reasoning_effort,
     )
-    return RetryingLLM(RecordingLLM(llm), RetryPolicy(max_retries=settings.llm_max_retries))
+    # Limits per minute pass in seconds. Waiting is better than giving up, or starting over, in the
+    # middle of an order.
+    policy = RetryPolicy(max_retries=settings.llm_max_retries, max_delay_seconds=30)
+    return RetryingLLM(RecordingLLM(llm), policy)
 
 
 def build_simple_model(settings: Settings) -> LLM | None:

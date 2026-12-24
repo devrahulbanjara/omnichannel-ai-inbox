@@ -6,6 +6,7 @@ from app.core.database import SessionLocal
 from app.models.enums import ConversationOwner
 from app.services.conversation import ConversationService
 from app.services.organization import OrganizationService
+from tests.conftest import run_jobs
 from tests.test_replies import assign_to_staff, conversation_id_of
 from tests.test_webhooks import signed, webhook_body
 
@@ -54,8 +55,9 @@ def test_handing_back_to_the_ai_makes_it_answer_again(client, llm):
     conversation_id = conversation_id_of(client, "Sujan Maharjan")
     assign_to_staff(client, conversation_id)
 
-    response = set_owner(client, conversation_id, "ai")
     post_customer_message(client, "Black suitcase?")
+    response = set_owner(client, conversation_id, "ai")
+    client.portal.call(run_jobs)
 
     assert response.json()["owner"] == "ai"
     assert last_message(client, conversation_id)["sender_type"] == "ai"
@@ -110,3 +112,30 @@ def test_setting_the_same_owner_twice_is_safe(client):
 
     assert first.json()["owner"] == "staff"
     assert second.json()["owner"] == "staff"
+
+
+def test_handing_back_after_a_staff_reply_sends_nothing(client, llm):
+    conversation_id = conversation_id_of(client, "Sujan Maharjan")
+    assign_to_staff(client, conversation_id)
+    client.post(f"/conversations/{conversation_id}/messages", json={"text": "Yes, we deliver"})
+
+    set_owner(client, conversation_id, "ai")
+    client.portal.call(run_jobs)
+
+    assert llm.calls == []
+
+
+def test_question_waits_while_no_model_works_and_is_answered_later(client, llm, rahulcoolgram):
+    llm.down = True
+    post_customer_message(client, "Black suitcase?")
+    conversation_id = conversation_id_of(client, "Sujan Maharjan")
+    assert client.get("/conversations").json()[0]["owner"] == "staff"
+
+    llm.down = False
+    llm.answer = "Yes, we have it."
+    suggestion = client.post(f"/conversations/{conversation_id}/suggestion")
+    assert suggestion.json() == {"text": "Yes, we have it."}
+
+    set_owner(client, conversation_id, "ai")
+    client.portal.call(run_jobs)
+    assert rahulcoolgram.sent[-1][1] == "Yes, we have it."
