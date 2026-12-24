@@ -11,6 +11,7 @@ from app.agent.guardrails.base import GuardrailContext
 from app.agent.guardrails.promise import PromiseGuardrail
 from app.agent.loop import STAFF_WILL_REPLY
 from app.agent.routing import ModelRouter
+from app.agent.tools.prepare_order import PrepareOrderArgs, PrepareOrderTool
 from app.core.database import SessionLocal
 from app.payments.wallet import WalletClient, WalletError, WalletPayment
 from app.services.order import OrderProblem, OrderService
@@ -76,7 +77,8 @@ def order_form(**changes) -> str:
 
 def get_offer(client, monkeypatch, customer: str = "sujan", **changes) -> None:
     use_model(monkeypatch, ToolCallingLLM("prepare_order", order_form(**changes)))
-    say(client, "I want it. Sujan Maharjan, 9841527390, Kumaripati Patan", customer)
+    city = changes.get("city", "Patan")
+    say(client, f"I want it. Sujan Maharjan, 9841527390, Kumaripati {city}", customer)
 
 
 def test_offer_text_and_total_come_from_code(client, monkeypatch):
@@ -564,3 +566,25 @@ def test_the_agent_knows_which_cities_are_in_the_valley(client, llm):
 
     system_prompt = llm.calls[0][0]["content"]
     assert "baneshwor" in system_prompt.split("Rs 100")[0]
+
+
+@pytest.mark.parametrize(
+    ("changes", "wrong_word"),
+    [
+        ({"recipient": "Suj Maharjan"}, "suj"),
+        ({"city": "Lalitpur"}, "lalitpur"),
+        ({"address": "Baneshwor"}, "baneshwor"),
+        ({"recipient": "Sujan Maharajan"}, None),  # a corrected spelling
+        ({"city": "Kathmandu"}, None),  # the customer wrote "ktm"
+    ],
+)
+def test_order_details_must_be_the_customers_own_words(changes, wrong_word):
+    args = PrepareOrderArgs.model_validate_json(order_form(**changes))
+    words = "I want it. sujan maharjan, 9841527390, kumaripati patan ktm"
+
+    problem = PrepareOrderTool._not_said_by_customer(args, words)
+
+    if wrong_word is None:
+        assert problem is None
+    else:
+        assert f"never wrote '{wrong_word}'" in problem

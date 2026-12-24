@@ -33,3 +33,7 @@ An order and the message about it are saved in one transaction, so the customer 
 - **Wallet link.** The order is saved first; a job then asks the wallet for the link and sends it. The 30 minutes start with the link. The wallet calls us when something happened. We do not believe the call: a job asks the wallet for the payment and compares our reference and the amount. A forged or repeated call changes nothing.
 - **Transfer.** The customer sends the code of the transfer. Code finds it in any message, also when staff own the chat or the AI is off. With several unpaid orders, or after the time is over, staff are called to match the money. Staff look into the store's own account and press *Money arrived* or *Not found*. A code can be used once. A screenshot is never proof.
 - **Cash on delivery.** Nothing to check before sending.
+
+## Details in the customer's own words
+
+`prepare_order` compares the name, phone, city and address with what the customer wrote. A model once changed "srijana" to "Sri" and "kathmandu" to "Lalitpur". Such a call is refused, and the model must copy the customer's words or ask. Small spelling corrections pass. If the customer writes in Devanagari, only the phone number is checked. The customer also sees every detail before saying yes.

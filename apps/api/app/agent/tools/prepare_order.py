@@ -1,7 +1,10 @@
+import re
+from difflib import get_close_matches
 from typing import Annotated
 
 from pydantic import BaseModel, Field, StringConstraints
 
+from app.agent.prompts.language import NEPALI_LETTER
 from app.agent.tools.base import Tool, ToolContext
 from app.models import Conversation
 from app.models.enums import PaymentMethod
@@ -9,6 +12,9 @@ from app.services.order import MAX_QUANTITY, OrderProblem, OrderRequest, OrderSe
 from app.services.order_texts import quote_text
 
 ShortText = Annotated[str, StringConstraints(min_length=2, max_length=120, strip_whitespace=True)]
+
+SHORT_FORMS = {"ktm": "kathmandu"}
+SAME_WORD = 0.8  # similarity that still allows a corrected spelling
 
 
 class OrderLine(BaseModel):
@@ -64,7 +70,7 @@ class PrepareOrderTool(Tool):
 
     @staticmethod
     def _not_said_by_customer(args: PrepareOrderArgs, customer_words: str) -> str | None:
-        """The model sometimes invents a phone number to finish the job."""
+        """The model sometimes invents or changes a detail to finish the job."""
         said_digits = ""
         for character in customer_words:
             if character.isdigit():
@@ -75,4 +81,19 @@ class PrepareOrderTool(Tool):
                 phone_digits += str(int(character))
         if phone_digits[-10:] not in said_digits:
             return "The customer has not given this phone number. Ask for it."
+
+        if NEPALI_LETTER.search(customer_words):
+            return None  # the same name in other letters cannot be compared
+        said_words = re.findall(r"\w+", customer_words.lower())
+        for short_form, full_word in SHORT_FORMS.items():
+            if short_form in said_words:
+                said_words.append(full_word)
+        details = {"name": args.recipient, "city": args.city, "address": args.address}
+        for detail, value in details.items():
+            for word in re.findall(r"\w+", value.lower()):
+                if not get_close_matches(word, said_words, n=1, cutoff=SAME_WORD):
+                    return (
+                        f"The customer never wrote '{word}' in the {detail}. Copy the {detail} "
+                        "exactly as the customer wrote it, or ask for it."
+                    )
         return None
