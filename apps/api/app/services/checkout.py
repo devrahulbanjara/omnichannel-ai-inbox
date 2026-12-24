@@ -32,9 +32,13 @@ class CheckoutService:
         self, org: Organization, conversation: Conversation, history: list[Message]
     ) -> tuple[AgentReply, Message] | None:
         """Act on an answer to an offer and tell the customer, both in one transaction.
-        None if the last message is not such an answer."""
+        None if the waiting messages say anything else too."""
         question = history[-1]
-        choice, order_id = self._read_answer(question, history)
+        choice, order_id = "", None
+        for message in self._waiting_messages(history):
+            choice, order_id = self._read_answer(message, history)
+            if order_id is None:
+                return None
         if order_id is None:
             return None
         order = await self.session.get(Order, order_id)
@@ -56,6 +60,36 @@ class CheckoutService:
         await self.session.commit()
         return AgentReply(text, from_shortcut=True), message
 
+    async def accepted_offer(self, history: list[Message]) -> uuid.UUID | None:
+        """The offer the customer accepted before writing something else, such as "make it two".
+        It is offered again instead of placed."""
+        accepted = None
+        for message in self._waiting_messages(history):
+            choice, order_id = self._read_answer(message, history)
+            if order_id is not None:
+                accepted = order_id if choice == "confirm" else None
+        if accepted is None:
+            return None
+        order = await self.session.get(Order, accepted, populate_existing=True)
+        if (
+            order is None
+            or order.conversation_id != history[-1].conversation_id
+            or order.status != OrderStatus.QUOTED
+        ):
+            return None
+        return accepted
+
+    @staticmethod
+    def _waiting_messages(history: list[Message]) -> list[Message]:
+        """The customer's messages since the store's last answer."""
+        waiting = []
+        for message in history:
+            if message.direction == Direction.IN:
+                waiting.append(message)
+            elif not message.is_automatic:
+                waiting = []
+        return waiting
+
     @staticmethod
     def _read_answer(question: Message, history: list[Message]) -> tuple[str, uuid.UUID | None]:
         """A button names its offer. A written "yes" counts only for an offer that is the store's
@@ -66,7 +100,7 @@ class CheckoutService:
 
         store_message = None
         for message in history:
-            if message.direction == Direction.OUT:
+            if message.direction == Direction.OUT and not message.is_automatic:
                 store_message = message
         if store_message is None or store_message.order_id is None:
             return "", None

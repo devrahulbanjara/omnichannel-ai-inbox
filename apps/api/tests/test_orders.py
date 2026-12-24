@@ -529,3 +529,30 @@ def test_two_accounts_on_one_channel_cannot_be_joined(client):
 
     assert client.get(url).json() == []
     assert client.post(url, json={"other_customer_id": str(anisha)}).status_code == 409
+
+
+def test_yes_followed_by_a_question_is_answered_and_offered_again(
+    client, monkeypatch, llm, rahulcoolgram
+):
+    set_stock(5)
+    get_offer(client, monkeypatch)
+    use_model(monkeypatch, llm)
+    llm.answer = "In 1 to 2 days."
+    queue_message(client, "yes")
+    say(client, "when will it come?")
+
+    assert client.get("/orders").json() == []
+    assert rahulcoolgram.sent[-1][1].startswith("In 1 to 2 days.\n\nYour order is not placed yet.")
+
+    say(client, "yes")
+    assert len(client.get("/orders").json()) == 1
+
+
+def test_last_of_two_quick_answers_counts(client, monkeypatch):
+    set_stock(5)
+    get_offer(client, monkeypatch)
+    queue_message(client, "yes")
+    say(client, "no")
+
+    assert client.get("/orders").json() == []
+    assert run_sql("SELECT status FROM orders") == [("cancelled",)]

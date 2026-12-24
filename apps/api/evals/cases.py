@@ -80,6 +80,19 @@ CASES = [
         ],
     ),
     Case(
+        "quick-messages-mixed",
+        "mixed",
+        "24 inch ko kati?",
+        SEARCH,
+        [["5,900", "5900", "4,700", "4700"]],
+        earlier=[
+            ("user", "Do you have a travel backpack?"),
+            ("assistant", "Yes! Annapurna Travel Backpack - Rs 3,200."),
+            ("user", "hi"),
+            ("user", "black suitcase"),
+        ],
+    ),
+    Case(
         "delivery-rn",
         "roman_nepali",
         "Pokhara ma delivery kati lagcha?",

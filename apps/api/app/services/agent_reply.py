@@ -23,6 +23,7 @@ from app.services.checkout import CheckoutService
 from app.services.customer_memory import CustomerMemoryService
 from app.services.message import MessageService
 from app.services.order import OrderService
+from app.services.order_texts import NOT_PLACED_YET
 from app.services.summary import messages_after
 
 
@@ -53,7 +54,8 @@ class AgentReplyService:
         recorder = RunRecorder()
         token = current_run.set(recorder)
         try:
-            handled = await CheckoutService(self.session).handle(org, conversation, history)
+            checkout = CheckoutService(self.session)
+            handled = await checkout.handle(org, conversation, history)
             prompt_tokens: dict[str, int] = {}
             prompt_version = 0
             if handled is not None:
@@ -61,6 +63,10 @@ class AgentReplyService:
             else:
                 reply, prompt, prompt_version = await self._run_agent(org, conversation, history)
                 prompt_tokens = prompt.tokens
+                if reply.order_id is None and reply.handoff_reason is None:
+                    reply.order_id = await checkout.accepted_offer(history)
+                    if reply.order_id is not None:
+                        reply.text = f"{reply.text}\n\n{NOT_PLACED_YET}"
                 message = await message_service.send_ai_reply(
                     conversation, question, reply.text, reply.handoff_reason, reply.order_id
                 )

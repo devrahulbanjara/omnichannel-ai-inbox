@@ -9,6 +9,8 @@ PAYMENT_NAMES = {
     PaymentMethod.QR: "CoolPay transfer",
 }
 
+NOT_PLACED_YET = 'Your order is not placed yet. Reply "yes" to order it as shown above.'
+
 
 def quote_text(order: Order) -> str:
     lines = ["Please check your order:"]
