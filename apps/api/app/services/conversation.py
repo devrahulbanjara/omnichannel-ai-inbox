@@ -4,11 +4,11 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm.attributes import set_committed_value
 
-from app.core.events import events
-from app.core.exceptions import NotFoundError
-from app.models import Channel, Conversation, Customer, Organization
+from app.core.events import publish_event
+from app.core.exceptions import ConflictError, NotFoundError
+from app.models import Channel, Conversation, Customer, Note, Organization, User
 from app.models.base import utc_now
-from app.models.enums import ConversationOwner
+from app.models.enums import ConversationOwner, ConversationStatus
 
 
 class ConversationService:
@@ -39,8 +39,7 @@ class ConversationService:
     async def mark_read(self, conversation: Conversation) -> Conversation:
         """Mark the conversation as seen and tell every dashboard. Safe to repeat."""
         if conversation.mark_read():
-            await self.session.commit()
-            await events.publish("conversation.updated", conversation_id=str(conversation.id))
+            await self._save(conversation)
         return conversation
 
     async def lock_owner(self, conversation: Conversation) -> str:
@@ -59,23 +58,76 @@ class ConversationService:
         set_committed_value(conversation, "owner", owner)  # refresh it without marking a change
         return owner
 
-    async def set_owner(self, conversation: Conversation, owner: ConversationOwner) -> Conversation:
+    async def set_owner(
+        self, conversation: Conversation, owner: ConversationOwner, user: User
+    ) -> Conversation:
         """Give the conversation to the AI or to staff and tell every dashboard. Safe to repeat."""
         current_owner = await self.lock_owner(conversation)
         if current_owner == owner:
             await self.session.commit()  # nothing changed; releases the lock
             return conversation
-        conversation.owner = owner
+        conversation.set_owner(owner)
+        if owner == ConversationOwner.STAFF:
+            conversation.assigned_user_id = user.id
+        return await self._save(conversation)
+
+    async def set_status(
+        self, conversation: Conversation, status: ConversationStatus
+    ) -> Conversation:
+        await self.lock_owner(conversation)
+        if status == ConversationStatus.RESOLVED:
+            conversation.resolve()
+        else:
+            conversation.status = status
+        return await self._save(conversation)
+
+    async def assign(self, conversation: Conversation, user_id: uuid.UUID | None) -> Conversation:
+        if await self.lock_owner(conversation) != ConversationOwner.STAFF:
+            raise ConflictError("The AI is handling this conversation. Take it over first")
+        if user_id is not None:
+            user = await self.session.scalar(
+                select(User).where(User.id == user_id, User.org_id == conversation.org_id)
+            )
+            if user is None:
+                raise NotFoundError("Staff member not found")
+        conversation.assigned_user_id = user_id
+        return await self._save(conversation)
+
+    async def set_labels(self, conversation: Conversation, labels: list[str]) -> Conversation:
+        conversation.labels = sorted(set(labels))
+        return await self._save(conversation)
+
+    async def list_notes(self, conversation: Conversation) -> list[Note]:
+        result = await self.session.scalars(
+            select(Note).where(Note.conversation_id == conversation.id).order_by(Note.created_at)
+        )
+        return list(result)
+
+    async def add_note(self, conversation: Conversation, user: User, text: str) -> Note:
+        note = Note(
+            org_id=conversation.org_id,
+            conversation_id=conversation.id,
+            author_id=user.id,
+            text=text,
+        )
+        self.session.add(note)
+        await self._save(conversation)
+        return note
+
+    async def _save(self, conversation: Conversation) -> Conversation:
+        await publish_event(
+            self.session, "conversation.updated", conversation_id=str(conversation.id)
+        )
         await self.session.commit()
-        await events.publish("conversation.updated", conversation_id=str(conversation.id))
         return conversation
 
     async def get_or_start(self, customer: Customer, channel: Channel) -> Conversation:
-        """The customer's conversation on this channel, created on their first message."""
+        """The customer's conversation on this channel, created on their first message.
+        Its row is locked, so messages arriving together update it one after the other."""
         conversation = await self.session.scalar(
-            select(Conversation).where(
-                Conversation.customer_id == customer.id, Conversation.channel_id == channel.id
-            )
+            select(Conversation)
+            .where(Conversation.customer_id == customer.id, Conversation.channel_id == channel.id)
+            .with_for_update(of=Conversation)
         )
         if conversation is None:
             conversation = Conversation(

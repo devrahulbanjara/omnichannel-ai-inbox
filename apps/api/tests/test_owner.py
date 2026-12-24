@@ -7,7 +7,7 @@ from app.models.enums import ConversationOwner
 from app.services.conversation import ConversationService
 from app.services.organization import OrganizationService
 from tests.test_replies import assign_to_staff, conversation_id_of
-from tests.test_webhooks import KEY, webhook_body
+from tests.test_webhooks import signed, webhook_body
 
 
 def set_owner(client, conversation_id: str, owner: str):
@@ -16,7 +16,7 @@ def set_owner(client, conversation_id: str, owner: str):
 
 def post_customer_message(client, text: str):
     body = webhook_body(customer_id="sujan", name="Sujan Maharjan", text=text)
-    return client.post("/webhooks/rahulcoolgram", json=body, headers=KEY)
+    return client.post("/webhooks/rahulcoolgram", **signed(body))
 
 
 def last_message(client, conversation_id: str) -> dict:
@@ -24,7 +24,7 @@ def last_message(client, conversation_id: str) -> dict:
 
 
 def test_new_conversation_is_owned_by_the_ai(client):
-    client.post("/webhooks/rahulcoolgram", json=webhook_body(text="Namaste"), headers=KEY)
+    client.post("/webhooks/rahulcoolgram", **signed(webhook_body(text="Namaste")))
 
     newest = client.get("/conversations").json()[0]
     assert newest["owner"] == "ai"

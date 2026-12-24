@@ -18,6 +18,10 @@ def message_texts(client, url: str) -> list[str]:
     return texts
 
 
+def last_message(client, conversation_id: str) -> dict:
+    return client.get(f"/conversations/{conversation_id}/messages").json()[-1]
+
+
 def test_staff_reply_is_delivered_to_rahulcoolgram(client, rahulcoolgram):
     conversation_id = conversation_id_of(client, "Sujan Maharjan")
     assign_to_staff(client, conversation_id)
@@ -25,11 +29,12 @@ def test_staff_reply_is_delivered_to_rahulcoolgram(client, rahulcoolgram):
     response = client.post(f"/conversations/{conversation_id}/messages", json={"text": "Yes!"})
 
     assert response.status_code == 201
-    assert response.json()["delivery_status"] == "sent"
+    assert response.json()["delivery_status"] == "queued"
+    assert last_message(client, conversation_id)["delivery_status"] == "sent"
     assert rahulcoolgram.sent == [("sujan", "Yes!")]
 
 
-def test_reply_is_marked_failed_when_rahulcoolgram_is_down(client, rahulcoolgram):
+def test_refused_reply_is_marked_failed(client, rahulcoolgram):
     rahulcoolgram.down = True
     conversation_id = conversation_id_of(client, "Sujan Maharjan")
     assign_to_staff(client, conversation_id)
@@ -37,9 +42,9 @@ def test_reply_is_marked_failed_when_rahulcoolgram_is_down(client, rahulcoolgram
     response = client.post(f"/conversations/{conversation_id}/messages", json={"text": "Yes!"})
 
     assert response.status_code == 201
-    message = response.json()
+    message = last_message(client, conversation_id)
     assert message["delivery_status"] == "failed"
-    assert message["error"] == "Could not reach RahulCoolGram"
+    assert message["error"] == "RahulCoolGram refused the message (400)"
 
 
 def test_same_idempotency_key_creates_one_message(client, rahulcoolgram):

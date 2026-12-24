@@ -21,10 +21,11 @@ class MessageRead(BaseModel):
         SenderType,
         Field(description="customer = the customer, staff = a store employee, ai = the AI agent"),
     ]
+    sent_by_user_id: Annotated[uuid.UUID | None, Field(description="Staff messages only")]
     text: str
     delivery_status: Annotated[
         DeliveryStatus | None,
-        Field(description="Outgoing messages only: queued, sent or failed"),
+        Field(description="Outgoing messages only: queued, sent, read, failed or unknown"),
     ]
     error: Annotated[str | None, Field(description="Why delivery failed")]
     created_at: Annotated[datetime, Field(description="When the message was sent (UTC)")]
@@ -33,4 +34,4 @@ class MessageRead(BaseModel):
 class MessageCreate(BaseModel):
     """Staff reply body. All other message fields are set by the server."""
 
-    text: Annotated[str, Field(min_length=1, max_length=2000)]
+    text: Annotated[str, Field(min_length=1, max_length=1000, description="The channel's limit")]

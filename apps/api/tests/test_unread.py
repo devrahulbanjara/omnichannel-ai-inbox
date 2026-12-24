@@ -2,12 +2,12 @@
 
 import uuid
 
-from tests.test_webhooks import KEY, webhook_body
+from tests.test_webhooks import signed, webhook_body
 
 
 def send_customer_message(client, text: str) -> str:
     """Posts a message from the same new customer and returns their conversation id."""
-    client.post("/webhooks/rahulcoolgram", json=webhook_body(text=text), headers=KEY)
+    client.post("/webhooks/rahulcoolgram", **signed(webhook_body(text=text)))
     return client.get("/conversations").json()[0]["id"]
 
 
