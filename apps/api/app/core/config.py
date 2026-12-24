@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     log_json: bool = False  # one JSON object per log line
     database_url: str = "postgresql+psycopg://inbox:inbox@localhost:5432/inbox"
+    public_url: str = "http://localhost:8000"  # this API as customers reach it, for pictures
     secure_cookies: bool = False  # True behind HTTPS
     cors_origins: list[str] = ["http://localhost:3000"]  # browser origins allowed to call the API
     rahulcoolgram_url: str = "http://localhost:8100"

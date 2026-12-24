@@ -18,6 +18,7 @@ class Product(Base):
     name: Mapped[str]
     description: Mapped[str]
     category: Mapped[str]
+    image_path: Mapped[str | None]  # below /static, e.g. "products/duffel.svg"
     created_at: Mapped[datetime] = mapped_column(default=utc_now, server_default=func.now())
 
     variants: Mapped[list[ProductVariant]] = relationship(order_by=ProductVariant.sku)

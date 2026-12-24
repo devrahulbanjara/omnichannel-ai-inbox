@@ -245,6 +245,17 @@ function renderThread() {
     const startsGroup = !prev || prev.sender !== message.sender || time - new Date(prev.sent_at) > GROUP_GAP_MS;
     const endsGroup = !next || next.sender !== message.sender || new Date(next.sent_at) - time > GROUP_GAP_MS;
     nodes.push(messageRow(message, startsGroup, endsGroup));
+    if (message.cards?.length) {
+      nodes.push(
+        el(
+          "div",
+          { class: "cards" },
+          ...message.cards.map((c) =>
+            el("figure", {}, el("img", { src: c.image_url, alt: c.title }), el("figcaption", {}, c.title, el("b", {}, c.price))),
+          ),
+        ),
+      );
+    }
     if (!next && message.buttons?.length) {
       nodes.push(
         el(

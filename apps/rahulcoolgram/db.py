@@ -39,6 +39,11 @@ CREATE TABLE IF NOT EXISTS message_buttons (
     buttons     TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS message_cards (
+    message_id  TEXT PRIMARY KEY REFERENCES messages(id),
+    cards       TEXT NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS payments (
     id           TEXT PRIMARY KEY,
     reference    TEXT NOT NULL UNIQUE,
@@ -106,8 +111,9 @@ def get_customer(path: str, customer_id: str) -> dict | None:
 def list_messages(path: str, customer_id: str) -> list[dict]:
     with connect(path) as conn:
         rows = conn.execute(
-            "SELECT messages.*, buttons FROM messages "
-            "LEFT JOIN message_buttons ON message_id = id "
+            "SELECT messages.*, buttons, cards FROM messages "
+            "LEFT JOIN message_buttons ON message_buttons.message_id = id "
+            "LEFT JOIN message_cards ON message_cards.message_id = id "
             "WHERE customer_id = ? ORDER BY sent_at, messages.rowid",
             (customer_id,),
         ).fetchall()
@@ -115,6 +121,7 @@ def list_messages(path: str, customer_id: str) -> list[dict]:
     for row in rows:
         message = dict(row)
         message["buttons"] = json.loads(row["buttons"]) if row["buttons"] else []
+        message["cards"] = json.loads(row["cards"]) if row["cards"] else []
         result.append(message)
     return result
 
@@ -146,6 +153,7 @@ def add_store_message(
     text: str,
     idempotency_key: str | None,
     buttons: list[dict] | None = None,
+    cards: list[dict] | None = None,
 ) -> dict:
     """A key that was used before returns the first message."""
     message = new_message(customer_id, "store", text)
@@ -167,6 +175,10 @@ def add_store_message(
         if buttons:
             conn.execute(
                 "INSERT INTO message_buttons VALUES (?, ?)", (message["id"], json.dumps(buttons))
+            )
+        if cards:
+            conn.execute(
+                "INSERT INTO message_cards VALUES (?, ?)", (message["id"], json.dumps(cards))
             )
     return message
 

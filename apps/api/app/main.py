@@ -1,9 +1,11 @@
 import asyncio
 import contextlib
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
 from app.core.database import engine
@@ -23,6 +25,8 @@ from app.routers import (
     store_settings,
     webhooks,
 )
+
+STATIC_DIR = Path(__file__).parent.parent / "static"  # product pictures
 
 
 @asynccontextmanager
@@ -61,6 +65,7 @@ def create_app() -> FastAPI:
     app.include_router(analytics.router)
     app.include_router(webhooks.router)
     app.include_router(live.router)
+    app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
     return app
 
 

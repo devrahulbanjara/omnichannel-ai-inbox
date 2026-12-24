@@ -55,6 +55,7 @@ class ChannelAdapter(ABC):
         text: str,
         idempotency_key: str,
         buttons: list[dict[str, str]],
+        cards: list[dict[str, str]],
         template: str | None,
     ) -> str:
         """Send text to the customer; return the channel's id for the message. The channel

@@ -244,3 +244,13 @@ def test_rahulchat_allows_only_templates_after_24_hours(client, monkeypatch):
     assert client.post("/rahulchat/v1/send", json=body, headers=token).status_code == 403
     template = {**body, "template": "follow_up"}
     assert client.post("/rahulchat/v1/send", json=template, headers=token).status_code == 200
+
+
+def test_product_cards_reach_the_customer(client):
+    card = {"title": "Duffel", "price": "Rs 2,400", "image_url": "http://localhost:8000/x.svg"}
+    body = {"customer_id": "sujan", "text": "Here it is", "cards": [card]}
+    assert client.post("/api/store/messages", json=body, headers=KEY).status_code == 201
+    assert client.get("/api/customers/sujan/messages").json()[-1]["cards"] == [card]
+
+    body["cards"] = [{**card, "image_url": "javascript:alert(1)"}]
+    assert client.post("/api/store/messages", json=body, headers=KEY).status_code == 422

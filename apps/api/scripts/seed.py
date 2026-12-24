@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.database import SessionLocal
 from app.core.passwords import hash_password
+from app.main import STATIC_DIR
 from app.models import (
     Base,
     Channel,
@@ -157,6 +158,11 @@ def add_users(
         )
 
 
+def find_image(product_name: str) -> str | None:
+    path = f"products/{product_name.lower().replace(' ', '-')}.svg"
+    return path if (STATIC_DIR / path).exists() else None
+
+
 def add_products(session: AsyncSession, org: Organization, demo_store: DemoStore) -> None:
     """One variant per combination of option values, e.g. every color in every size."""
     for number, demo_product in enumerate(demo_store.products, start=1):
@@ -165,6 +171,7 @@ def add_products(session: AsyncSession, org: Organization, demo_store: DemoStore
             name=demo_product.name,
             description=demo_product.description,
             category=demo_product.category,
+            image_path=find_image(demo_product.name),
         )
         option_names = list(demo_product.options.keys())
         value_lists = list(demo_product.options.values())

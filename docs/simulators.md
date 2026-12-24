@@ -16,4 +16,4 @@ Real Instagram, WhatsApp and wallets need reviews, business papers and money. Th
 
 **The border is respected.** Our system uses only the web interfaces of the simulators and never their database. That is why a real channel would be a new adapter, not a new design.
 
-**Not simulated:** pictures, voice, deleted messages, group chats, the approval process for templates.
+**Not simulated:** pictures from customers, voice, deleted messages, group chats, the approval process for templates.

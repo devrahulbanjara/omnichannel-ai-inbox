@@ -8,7 +8,7 @@ Code: `app/channels/`, `app/routers/webhooks.py`, `app/services/webhook.py`
 2. **Is it new?** The `event_id` is unique. A repeat is answered with `duplicate` and changes nothing.
 3. **Save.** Event, message, live event and job, in one transaction. If anything fails, nothing is saved and the app sends it again.
 
-**Out.** A `ChannelAdapter` sends text, buttons or a template. The rest of the system does not know which app it is.
+**Out.** A `ChannelAdapter` sends text, buttons, product cards or a template. The rest of the system does not know which app it is.
 
 | | RahulCoolGram (like Instagram) | RahulChat (like WhatsApp) |
 |---|---|---|

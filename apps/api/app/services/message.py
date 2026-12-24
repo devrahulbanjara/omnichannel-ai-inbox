@@ -78,6 +78,7 @@ class MessageService:
         text: str,
         handoff_reason: HandoffReason | None = None,
         order_id: uuid.UUID | None = None,
+        cards: list[dict[str, str]] | None = None,
     ) -> Message | None:
         """Save the AI agent's answer to `question` for delivery. With a `handoff_reason`, staff
         own the conversation from now on.
@@ -88,7 +89,9 @@ class MessageService:
             await self.session.commit()  # nothing changed; releases the lock
             logger.info("AI answer dropped: conversation {} has moved on", conversation.id)
             return None
-        message = await self.add_ai_message(conversation, text, handoff_reason, order_id)
+        message = await self.add_ai_message(
+            conversation, text, handoff_reason, order_id, cards=cards
+        )
         await self.session.commit()
         return message
 
@@ -111,10 +114,12 @@ class MessageService:
         handoff_reason: HandoffReason | None = None,
         order_id: uuid.UUID | None = None,
         is_automatic: bool = False,
+        cards: list[dict[str, str]] | None = None,
     ) -> Message:
         """Add a message of the AI or of code, whoever owns the chat. The caller commits."""
         message = conversation.reply_as_ai(text)
         message.is_automatic = is_automatic
+        message.cards = cards or None
         if order_id is not None:
             message.order_id = order_id
             message.buttons = [
@@ -169,6 +174,7 @@ class MessageService:
             message.text,
             idempotency_key=str(message.id),
             buttons=message.buttons or [],
+            cards=message.cards or [],
             template=message.template,
         )
         message.external_id = external_id

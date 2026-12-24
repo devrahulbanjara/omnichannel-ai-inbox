@@ -14,6 +14,11 @@
     .customer { background: #d3f3c8; align-self: flex-end; }
     .actions { display: flex; gap: 8px; }
     .actions button { border: 1px solid #17624a; color: #17624a; background: #fff; border-radius: 16px; padding: 6px 12px; font: inherit; }
+    .cards { display: flex; gap: 8px; overflow-x: auto; flex: none; padding-bottom: 6px; }
+    .cards figure { width: 150px; margin: 0; flex: none; background: #fff; border-radius: 10px; overflow: hidden; }
+    .cards img { display: block; width: 100%; height: 130px; object-fit: cover; }
+    .cards figcaption { padding: 8px 10px; font-size: 13px; }
+    .cards b { display: block; }
     form { display: flex; gap: 8px; padding: 10px; }
     input { flex: 1; font: inherit; border: 0; border-radius: 20px; padding: 10px 14px; }
     form button { border: 0; border-radius: 20px; background: #17624a; color: #fff; padding: 0 18px; font: inherit; }
@@ -47,6 +52,23 @@
       }
     }
 
+    function cardRow(cards) {
+      const row = document.createElement("div");
+      row.className = "cards";
+      for (const card of cards) {
+        const figure = document.createElement("figure");
+        const image = document.createElement("img");
+        image.src = card.image_url; image.alt = card.title;
+        const caption = document.createElement("figcaption");
+        const price = document.createElement("b");
+        price.textContent = card.price;
+        caption.append(card.title, price);
+        figure.append(image, caption);
+        row.append(figure);
+      }
+      return row;
+    }
+
     async function refresh() {
       const messages = await (await fetch(`/rahulchat/api/chats/${$("me").value}`)).json();
       const state = $("me").value + JSON.stringify(messages);
@@ -58,6 +80,7 @@
         bubble.className = `message ${message.sender}`;
         addText(bubble, message.text);
         $("messages").append(bubble);
+        if (message.cards.length) $("messages").append(cardRow(message.cards));
       }
       const actions = messages.at(-1)?.buttons ?? [];
       if (actions.length) {

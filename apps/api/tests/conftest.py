@@ -132,17 +132,25 @@ class FakeRahulCoolGram:
 
     def __init__(self) -> None:
         self.sent: list[tuple[str, str]] = []
+        self.cards: list[list[dict]] = []
         self.keys: list[str] = []
         self.down = False
         self.error = DeliveryError("RahulCoolGram refused the message (400)")
 
     async def send(
-        self, external_user_id: str, text: str, idempotency_key: str, buttons=None, template=None
+        self,
+        external_user_id: str,
+        text: str,
+        idempotency_key: str,
+        buttons=None,
+        cards=None,
+        template=None,
     ) -> str:
         self.keys.append(idempotency_key)
         if self.down:
             raise self.error
         self.sent.append((external_user_id, text))
+        self.cards.append(cards)
         return f"rcg-{len(self.sent)}"
 
 
@@ -161,7 +169,7 @@ def rahulchat_sent(monkeypatch) -> list[tuple[str, str, str | None]]:
     """What RahulChat received: (phone, text, template)."""
     sent = []
 
-    async def send(_self, external_user_id, text, idempotency_key, buttons, template) -> str:
+    async def send(_self, external_user_id, text, idempotency_key, buttons, cards, template) -> str:
         sent.append((external_user_id, text, template))
         return f"rc-{len(sent)}"
 

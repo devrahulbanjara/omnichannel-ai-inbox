@@ -5119,6 +5119,21 @@
             ],
             "description": "Outgoing messages only: queued, sent, read, failed or unknown"
           },
+          "cards": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ProductCard"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cards",
+            "description": "Products shown with a photo"
+          },
           "error": {
             "anyOf": [
               {
@@ -5147,6 +5162,7 @@
           "sent_by_user_id",
           "text",
           "delivery_status",
+          "cards",
           "error",
           "created_at"
         ],
@@ -5470,6 +5486,29 @@
           "needs_refund"
         ],
         "title": "PaymentStatus"
+      },
+      "ProductCard": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "price": {
+            "type": "string",
+            "title": "Price"
+          },
+          "image_url": {
+            "type": "string",
+            "title": "Image Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "price",
+          "image_url"
+        ],
+        "title": "ProductCard"
       },
       "QuickReplyRead": {
         "properties": {

@@ -7,6 +7,12 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.models.enums import DeliveryStatus, Direction, SenderType
 
 
+class ProductCard(BaseModel):
+    title: str
+    price: str
+    image_url: str
+
+
 class MessageRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -27,6 +33,7 @@ class MessageRead(BaseModel):
         DeliveryStatus | None,
         Field(description="Outgoing messages only: queued, sent, read, failed or unknown"),
     ]
+    cards: Annotated[list[ProductCard] | None, Field(description="Products shown with a photo")]
     error: Annotated[str | None, Field(description="Why delivery failed")]
     created_at: Annotated[datetime, Field(description="When the message was sent (UTC)")]
 

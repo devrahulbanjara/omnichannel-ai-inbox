@@ -21,7 +21,9 @@ class SearchProductsTool(Tool):
     description = (
         "Search this store's products. Returns matching variants with their SKU, options "
         "(such as color and size), price in NPR and stock. Use it before stating any product, "
-        "price, option or stock. If nothing matches, try again with fewer or more general words."
+        "price, option or stock. If nothing matches, try again with fewer or more general words. "
+        "Below your reply, the chat app shows a photo and the price of every product you name. So "
+        "you can show photos: when the customer asks for them, name the products again."
     )
     args_model = SearchProductsArgs
 

@@ -34,6 +34,7 @@ export function messageFromApi(api: ApiMessage): Message {
     sender: api.sender_type,
     senderId: api.sent_by_user_id ?? undefined,
     text: api.text,
+    cards: api.cards ?? [],
     at: formatTime(api.created_at),
     status: api.delivery_status ?? undefined,
     error: api.error ?? undefined,

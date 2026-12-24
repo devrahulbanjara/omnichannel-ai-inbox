@@ -1119,6 +1119,11 @@ export interface components {
             /** @description Outgoing messages only: queued, sent, read, failed or unknown */
             delivery_status: components["schemas"]["DeliveryStatus"] | null;
             /**
+             * Cards
+             * @description Products shown with a photo
+             */
+            cards: components["schemas"]["ProductCard"][] | null;
+            /**
              * Error
              * @description Why delivery failed
              */
@@ -1263,6 +1268,15 @@ export interface components {
          * @enum {string}
          */
         PaymentStatus: "pending" | "review" | "paid" | "expired" | "needs_refund";
+        /** ProductCard */
+        ProductCard: {
+            /** Title */
+            title: string;
+            /** Price */
+            price: string;
+            /** Image Url */
+            image_url: string;
+        };
         /** QuickReplyRead */
         QuickReplyRead: {
             /**

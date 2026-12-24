@@ -24,7 +24,10 @@ from app.services.customer_memory import CustomerMemoryService
 from app.services.message import MessageService
 from app.services.order import OrderService
 from app.services.order_texts import NOT_PLACED_YET
+from app.services.product import ProductService
 from app.services.summary import messages_after
+
+ASKS_FOR_PHOTOS = re.compile(r"photo|foto|picture|\bpics?\b|image|tas[bv]ir|फोटो|तस्[बव]ि?र", re.I)
 
 
 class AgentReplyService:
@@ -68,7 +71,12 @@ class AgentReplyService:
                     if reply.order_id is not None:
                         reply.text = f"{reply.text}\n\n{NOT_PLACED_YET}"
                 message = await message_service.send_ai_reply(
-                    conversation, question, reply.text, reply.handoff_reason, reply.order_id
+                    conversation,
+                    question,
+                    reply.text,
+                    reply.handoff_reason,
+                    reply.order_id,
+                    await self._product_cards(org, reply, history),
                 )
         finally:
             current_run.reset(token)
@@ -158,6 +166,20 @@ class AgentReplyService:
                 reply = AgentReply(STAFF_WILL_REPLY, HandoffReason.AI_UNAVAILABLE)
             trace.update(output=reply.text, metadata={"handoff_reason": reply.handoff_reason})
         return reply, prompt, system_prompt.version
+
+    async def _product_cards(
+        self, org: Organization, reply: AgentReply, history: list[Message]
+    ) -> list[dict[str, str]]:
+        """Photos of the products the reply names. A product is shown once, or again when the
+        customer asks for photos."""
+        if reply.handoff_reason is not None or reply.order_id is not None:
+            return []
+        shown_titles = set()
+        if ASKS_FOR_PHOTOS.search(history[-1].text) is None:
+            for message in history:
+                for card in message.cards or []:
+                    shown_titles.add(card["title"])
+        return await ProductService(self.session).cards_for(org, reply.text, shown_titles)
 
     async def _store_info(self, org: Organization) -> list[StoreInfo]:
         result = await self.session.scalars(

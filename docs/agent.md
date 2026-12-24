@@ -26,6 +26,8 @@ At most 5 model calls per model, then staff take over.
 
 **The model never says who it acts for.** The store, the customer and the chat come from our code in `ToolContext`. They are not tool arguments, so the model cannot ask for another customer's data.
 
+**Photos are added by code.** The model only names a product. Code finds it in the reply and adds a card with its photo, name and price from the database: at most 5, and not again until the customer asks for photos. So a card can never show an invented price, and it costs no extra model call. The pictures are drawings in `apps/api/static/products/`; only the first demo store has them.
+
 A wrong tool call (bad JSON, unknown name) gives the model an error text to learn from, not a crash.
 
 ## Add a tool

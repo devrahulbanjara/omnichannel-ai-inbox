@@ -1,3 +1,4 @@
+import Image from "next/image"
 import { Check, CheckCheck, Clock, TriangleAlert } from "lucide-react"
 import { AiMark } from "@/components/ui/ai-mark"
 import { Bubble, BubbleContent } from "@/components/ui/bubble"
@@ -47,6 +48,19 @@ export function MessageItem({ message: m, author }: { message: MessageT; author?
               {outgoing ? <Markdown text={m.text} /> : <p className="whitespace-pre-wrap">{m.text}</p>}
             </BubbleContent>
           </Bubble>
+          {m.cards.length > 0 && (
+            <ul className="flex max-w-full gap-2 self-end overflow-x-auto pb-1">
+              {m.cards.map((card) => (
+                <li key={card.title} className="w-36 shrink-0 overflow-hidden rounded-xl border bg-card text-xs">
+                  <Image src={card.image_url} alt="" width={144} height={112} unoptimized className="h-28 w-full object-cover" />
+                  <div className="p-2">
+                    <p className="font-medium">{card.title}</p>
+                    <p className="text-muted-foreground tabular-nums">{card.price}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         <MessageFooter className="gap-1.5 px-1">
           {author && <span>{author}</span>}
           <span className="tabular-nums">{m.at}</span>

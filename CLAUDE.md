@@ -76,6 +76,7 @@ apps/
     scripts/seed.py          demo data linked to RahulCoolGram's customers (`--reset` wipes and reseeds)
     scripts/load_test.py     webhooks per second, against a throwaway stack
     scripts/export_openapi.py  writes openapi.json, the API contract the frontend types come from
+    static/products/         product pictures, served at /static (one SVG per product of the first demo store)
     openapi.json             generated API schema (committed)
     tests/                   pytest tests
     .env.example             every env var the API reads (copy to .env locally)

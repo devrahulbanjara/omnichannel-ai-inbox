@@ -33,6 +33,7 @@ class OutgoingMessage(BaseModel):
     body: str = Field(min_length=1, max_length=1000)
     template: str | None = None
     actions: list[dict] = Field(default=[], max_length=3)
+    products: list[dict] = Field(default=[], max_length=5)
 
 
 @router.get("", include_in_schema=False)
@@ -84,7 +85,7 @@ def store_sends(
     if body.template is not None and body.template not in TEMPLATES:
         raise HTTPException(status_code=422, detail="Unknown template")
     message = db.add_store_message(
-        settings.database_path, body.to, body.body, idempotency_key, body.actions
+        settings.database_path, body.to, body.body, idempotency_key, body.actions, body.products
     )
     return {"messages": [{"id": message["id"]}]}
 

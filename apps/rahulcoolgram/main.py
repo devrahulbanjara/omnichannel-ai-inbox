@@ -49,10 +49,19 @@ class Button(BaseModel):
     payload: str = Field(min_length=1, max_length=200)
 
 
+class Card(BaseModel):
+    """A product with its photo."""
+
+    title: str = Field(min_length=1, max_length=100)
+    price: str = Field(max_length=50)
+    image_url: str = Field(pattern="^https?://", max_length=500)
+
+
 class NewStoreMessage(BaseModel):
     customer_id: str
     text: str = Field(min_length=1, max_length=1000)
     buttons: list[Button] = Field(default=[], max_length=3)
+    cards: list[Card] = Field(default=[], max_length=5)
 
 
 @app.get("/", include_in_schema=False)
@@ -114,8 +123,11 @@ def store_replies(
     buttons = []
     for button in body.buttons:
         buttons.append(button.model_dump())
+    cards = []
+    for card in body.cards:
+        cards.append(card.model_dump())
     message = db.add_store_message(
-        settings.database_path, body.customer_id, body.text, idempotency_key, buttons
+        settings.database_path, body.customer_id, body.text, idempotency_key, buttons, cards
     )
     if faults.use("lost_answers"):
         raise HTTPException(status_code=504, detail="Simulated: saved, but the answer was lost")

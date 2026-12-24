@@ -57,6 +57,7 @@ With the AI on, the model's quota is the limit, not this code. Repeat it with `s
 
 - `ENVIRONMENT=production`, `SECURE_COOKIES=true`, and own values for the four shared secrets. The API does not start without them.
 - `CORS_ORIGINS` with the real address of the dashboard, and `METRICS_TOKEN` if the numbers are read.
+- `PUBLIC_URL` with the real address of the API, or customers see no product photos.
 - HTTPS in front of the dashboard and the API.
 - Another password for Postgres and for the demo users.
 - `uv run alembic upgrade head` before the new version starts.

@@ -39,6 +39,8 @@ class Message(Base):
     idempotency_key: Mapped[str | None]
     # Outgoing: [{"title": "Yes, order it", "payload": "confirm:<order id>"}]
     buttons: Mapped[list[dict[str, str]] | None] = mapped_column(JSONB(none_as_null=True))
+    # Outgoing: [{"title": "Trekker Duffel Bag", "price": "Rs 2,400", "image_url": "http..."}]
+    cards: Mapped[list[dict[str, str]] | None] = mapped_column(JSONB(none_as_null=True))
     payload: Mapped[str | None]  # incoming: the payload of the button the customer tapped
     order_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("orders.id"))  # shows this offer
     template: Mapped[str | None]  # outgoing: an approved template, allowed after the reply window

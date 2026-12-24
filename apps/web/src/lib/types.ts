@@ -7,6 +7,7 @@ export type Message = {
   sender: "customer" | "ai" | "staff"
   senderId?: string
   text: string
+  cards: { title: string; price: string; image_url: string }[]
   at: string
   status?: NonNullable<ApiMessage["delivery_status"]>
   error?: string

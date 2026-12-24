@@ -253,3 +253,9 @@ img { display: block; }
   padding: 8px 14px; border: 1px solid currentColor; border-radius: 18px;
   background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer;
 }
+
+.cards { display: flex; gap: 8px; margin: 8px 0 0 36px; padding-bottom: 6px; overflow-x: auto; flex: none; }
+.cards figure { width: 150px; margin: 0; flex: none; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.cards img { display: block; width: 100%; height: 130px; object-fit: cover; }
+.cards figcaption { padding: 8px 10px; font-size: 13px; }
+.cards b { display: block; margin-top: 2px; }
