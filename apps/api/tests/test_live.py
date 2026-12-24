@@ -1,10 +1,10 @@
 from tests.test_replies import assign_to_staff
-from tests.test_webhooks import KEY, webhook_body
+from tests.test_webhooks import signed, webhook_body
 
 
 def test_dashboard_hears_about_a_new_customer_message(client):
     with client.websocket_connect("/live") as live:
-        client.post("/webhooks/rahulcoolgram", json=webhook_body(), headers=KEY)
+        client.post("/webhooks/rahulcoolgram", **signed(webhook_body()))
 
         event = live.receive_json()
 

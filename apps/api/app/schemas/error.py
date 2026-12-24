@@ -24,6 +24,8 @@ class ErrorResponse(BaseModel):
 
 # For APIRouter(responses=...): documents the error shape in the OpenAPI schema.
 ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
+    401: {"model": ErrorResponse, "description": "Not logged in, or a wrong signature"},
+    403: {"model": ErrorResponse, "description": "Not allowed"},
     404: {"model": ErrorResponse, "description": "Not found"},
     409: {"model": ErrorResponse, "description": "Conflicts with the current state"},
     422: {"model": ErrorResponse, "description": "The request is not valid"},
