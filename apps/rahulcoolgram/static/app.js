@@ -245,6 +245,15 @@ function renderThread() {
     const startsGroup = !prev || prev.sender !== message.sender || time - new Date(prev.sent_at) > GROUP_GAP_MS;
     const endsGroup = !next || next.sender !== message.sender || new Date(next.sent_at) - time > GROUP_GAP_MS;
     nodes.push(messageRow(message, startsGroup, endsGroup));
+    if (!next && message.buttons?.length) {
+      nodes.push(
+        el(
+          "div",
+          { class: "quick-buttons" },
+          ...message.buttons.map((b) => el("button", { onclick: () => post(b.title, b.payload) }, b.title)),
+        ),
+      );
+    }
   });
 
   const last = state.messages.at(-1);
@@ -256,7 +265,17 @@ function renderThread() {
 
   // Everything on screen counts as seen.
   const lastStore = state.messages.findLast((m) => m.sender === "store");
-  if (lastStore) storage(lastSeenKey(), lastStore.sent_at);
+  if (lastStore && lastStore.sent_at > (storage(lastSeenKey()) || "")) {
+    storage(lastSeenKey(), lastStore.sent_at);
+    api(`/api/customers/${state.me.id}/seen`, { method: "POST" }).catch((error) => console.warn(error));
+  }
+}
+
+// Web links become clickable; everything else stays plain text.
+function withLinks(text) {
+  return text.split(/(https?:\/\/\S+)/).map((part) =>
+    /^https?:/.test(part) ? el("a", { href: part, target: "_blank", rel: "noopener" }, part) : part,
+  );
 }
 
 function messageRow(message, startsGroup, endsGroup) {
@@ -272,7 +291,7 @@ function messageRow(message, startsGroup, endsGroup) {
       endsGroup ? el("img", { class: "mini-avatar", src: STORE_LOGO, alt: "" }) : el("span", { class: "avatar-space" }),
     );
   }
-  row.append(el("div", { class: "bubble", title: dividerTime(message.sent_at) }, message.text));
+  row.append(el("div", { class: "bubble", title: dividerTime(message.sent_at) }, ...withLinks(message.text)));
   return row;
 }
 
@@ -296,9 +315,13 @@ async function send(event) {
   if (!text) return;
   input.value = "";
   updateComposer();
+  await post(text);
+}
+
+async function post(text, payload) {
   const message = await api(`/api/customers/${state.me.id}/messages`, {
     method: "POST",
-    body: JSON.stringify({ text }),
+    body: JSON.stringify({ text, payload }),
   });
   state.messages.push(message);
   renderThread();

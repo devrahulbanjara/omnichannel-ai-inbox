@@ -246,3 +246,10 @@ img { display: block; }
   text-align: center;
   z-index: 20;
 }
+
+.bubble a { color: inherit; text-decoration: underline; }
+.quick-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 0 36px; }
+.quick-buttons button {
+  padding: 8px 14px; border: 1px solid currentColor; border-radius: 18px;
+  background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer;
+}

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RahulChat</title>
+  <style>
+    body { margin: 0; font: 15px system-ui; background: #d9e4dd; display: grid; place-items: center; height: 100dvh; }
+    main { width: min(420px, 100vw); height: min(780px, 100dvh); display: flex; flex-direction: column; background: #efe9e0; }
+    header { background: #17624a; color: #fff; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; }
+    select { font: inherit; border: 0; border-radius: 8px; padding: 4px; }
+    #messages { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+    .message { max-width: 80%; padding: 8px 12px; border-radius: 10px; background: #fff; white-space: pre-wrap; overflow-wrap: anywhere; align-self: flex-start; }
+    .customer { background: #d3f3c8; align-self: flex-end; }
+    .actions { display: flex; gap: 8px; }
+    .actions button { border: 1px solid #17624a; color: #17624a; background: #fff; border-radius: 16px; padding: 6px 12px; font: inherit; }
+    form { display: flex; gap: 8px; padding: 10px; }
+    input { flex: 1; font: inherit; border: 0; border-radius: 20px; padding: 10px 14px; }
+    form button { border: 0; border-radius: 20px; background: #17624a; color: #fff; padding: 0 18px; font: inherit; }
+  </style>
+</head>
+<body>
+  <main>
+    <header><strong>Himal Luggage Co.</strong><label>I am <select id="me"></select></label></header>
+    <div id="messages" aria-live="polite"></div>
+    <form id="composer"><input id="text" placeholder="Message" aria-label="Message" maxlength="1000"><button>Send</button></form>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    let shown = "";
+
+    async function send(text, button) {
+      await fetch(`/rahulchat/api/chats/${$("me").value}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text, button }),
+      });
+      refresh();
+    }
+
+    function addText(node, text) {
+      for (const part of text.split(/(https?:\/\/\S+)/)) {
+        if (!/^https?:/.test(part)) { node.append(part); continue; }
+        const link = document.createElement("a");
+        link.href = part; link.textContent = part; link.target = "_blank"; link.rel = "noopener";
+        node.append(link);
+      }
+    }
+
+    async function refresh() {
+      const messages = await (await fetch(`/rahulchat/api/chats/${$("me").value}`)).json();
+      const state = $("me").value + JSON.stringify(messages);
+      if (state === shown) return;
+      shown = state;
+      $("messages").replaceChildren();
+      for (const message of messages) {
+        const bubble = document.createElement("div");
+        bubble.className = `message ${message.sender}`;
+        addText(bubble, message.text);
+        $("messages").append(bubble);
+      }
+      const actions = messages.at(-1)?.buttons ?? [];
+      if (actions.length) {
+        const row = document.createElement("div");
+        row.className = "actions";
+        for (const action of actions) {
+          const button = document.createElement("button");
+          button.textContent = action.title;
+          button.onclick = () => send(action.title, action.payload);
+          row.append(button);
+        }
+        $("messages").append(row);
+      }
+      $("messages").scrollTop = $("messages").scrollHeight;
+    }
+
+    $("composer").onsubmit = (event) => {
+      event.preventDefault();
+      const text = $("text").value.trim();
+      $("text").value = "";
+      if (text) send(text);
+    };
+    $("me").onchange = refresh;
+
+    (async () => {
+      const contacts = await (await fetch("/rahulchat/api/contacts")).json();
+      for (const [phone, name] of Object.entries(contacts)) $("me").add(new Option(`${name} (${phone})`, phone));
+      refresh();
+      setInterval(refresh, 1500);
+    })();
+  </script>
+</body>
+</html>
