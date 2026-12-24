@@ -56,3 +56,8 @@ def test_percent_sign_is_matched_literally():
 
 def test_invalid_arguments_are_explained():
     assert search(query=5).startswith("Invalid arguments.")
+
+
+def test_size_matches_with_or_without_a_space():
+    assert "HLC-02-BLACK-30L" in search(query="Annapurna Travel Backpack 30L black")
+    assert "HLC-02-BLACK-30L" in search(query="backpack 30 l")

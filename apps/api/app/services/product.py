@@ -1,3 +1,5 @@
+import re
+
 from sqlalchemy import String, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -6,6 +8,7 @@ from app.core.config import settings
 from app.models import Organization, Product, ProductVariant
 
 MAX_CARDS = 5
+SPACE_BEFORE_UNIT = r"(?<=[0-9]) (?=[a-z])"
 
 
 class ProductService:
@@ -34,6 +37,8 @@ class ProductService:
                 cast(ProductVariant.options, String),
             )
         )
+        # "30L" and "30 l" both become "30l".
+        searchable_text = func.regexp_replace(searchable_text, SPACE_BEFORE_UNIT, "", "g")
 
         statement = (
             select(Product, ProductVariant)
@@ -41,7 +46,7 @@ class ProductService:
             .where(Product.org_id == org.id)
         )
 
-        for word in query.lower().split():
+        for word in re.sub(SPACE_BEFORE_UNIT, "", query.lower()).split():
             # autoescape: a "%" or "_" typed by the customer is matched literally
             statement = statement.where(searchable_text.contains(word, autoescape=True))
         if max_price is not None:
