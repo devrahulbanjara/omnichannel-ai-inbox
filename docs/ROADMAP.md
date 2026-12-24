@@ -419,6 +419,8 @@ See `PRODUCTION_GRADE.md` #5 for why these tools were chosen (and why LangSmith 
 
 ## Progress
 
+> Most of stages B to E is already built, ahead of the steps: worker, agent, tools, evals, guardrails, handoff, orders, payments, a second channel, login and store separation. [README.md](README.md) explains each part. The boxes stay open until a step is studied. Not built: the analyzer (22), a public deploy (24), vector search (39) and credits (42).
+
 **Stage 0**
 - [x] 0 Workshop set up (ADRs, journal, PR flow; project board skipped for now)
 
